@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { User, UserRole } from '@/lib/types';
 import { hasPermission, ROLE_LABELS } from '@/lib/permissions';
+import { useSettings } from '@/context/SettingsContext';
 
 interface NavItem {
   title: string;
@@ -90,6 +91,7 @@ const NAV_ITEMS: NavItem[] = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { settings } = useSettings();
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -197,13 +199,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           } gap-2.5 transition-all duration-300`}
         >
           <Link href="/admin" className="flex items-center gap-3 group min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white font-bold shadow-md shadow-orange-500/20 shrink-0 group-hover:scale-105 transition-transform">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white font-bold shadow-md shadow-orange-500/20 shrink-0 group-hover:scale-105 transition-transform overflow-hidden">
+              {settings.logoUrl ? (
+                <img src={settings.logoUrl} alt={settings.storeName} className="w-full h-full object-contain p-1" />
+              ) : (
+                <Sparkles className="w-5 h-5" />
+              )}
             </div>
             {!collapsed && (
               <div className="min-w-0 transition-opacity duration-200">
-                <h2 className="font-black text-white text-base leading-tight truncate">DiDi Admin</h2>
-                <p className="text-[10px] text-slate-400 font-medium truncate">Hệ Thống Quản Lý RBAC</p>
+                <h2 className="font-black text-white text-base leading-tight truncate">{settings.storeName || 'DiDi Admin'}</h2>
+                <p className="text-[10px] text-slate-400 font-medium truncate">Quản Trị Hệ Thống</p>
               </div>
             )}
           </Link>
@@ -403,7 +409,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           ></div>
           <div className="relative w-64 bg-slate-900 text-slate-300 flex flex-col h-full shadow-2xl z-10">
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <span className="font-black text-white text-base">DiDi Admin</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white font-bold overflow-hidden shrink-0">
+                  {settings.logoUrl ? (
+                    <img src={settings.logoUrl} alt={settings.storeName} className="w-full h-full object-contain p-0.5" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                </div>
+                <span className="font-black text-white text-base truncate">{settings.storeName || 'DiDi Admin'}</span>
+              </div>
               <button
                 onClick={() => setMobileSidebarOpen(false)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white"

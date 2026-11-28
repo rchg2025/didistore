@@ -17,9 +17,11 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useSettings } from '@/context/SettingsContext';
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { settings } = useSettings();
 
   // Clean empty inputs: no pre-filled credentials
   const [username, setUsername] = useState('');
@@ -172,12 +174,16 @@ export default function AdminLoginPage() {
         {/* Logo and title */}
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 group">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white shadow-lg shadow-orange-500/20 group-hover:scale-105 transition">
-              <Sparkles className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white shadow-lg shadow-orange-500/20 group-hover:scale-105 transition overflow-hidden">
+              {settings.logoUrl ? (
+                <img src={settings.logoUrl} alt={settings.storeName} className="w-full h-full object-contain p-1" />
+              ) : (
+                <Sparkles className="w-7 h-7" />
+              )}
             </div>
           </Link>
           <h1 className="text-2xl font-black text-white">
-            Hệ Thống Quản Trị DiDi Store
+            Hệ Thống Quản Trị {settings.storeName || 'DiDi Store'}
           </h1>
           <p className="text-xs text-slate-400">
             Đăng nhập dành cho Quản trị viên, Quản lý và Nhân viên bán hàng

@@ -163,6 +163,8 @@ export interface StoreSetting {
   hotline: string;
   email: string;
   address: string;
+  openingHours?: string;
+  logoUrl?: string;
   bankName: string;
   bankCode: string; // VD: MB, VCB, ICB
   bankAccount: string;

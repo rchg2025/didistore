@@ -22,6 +22,7 @@ import {
   Bell,
 } from 'lucide-react';
 import Image from 'next/image';
+import { useSettings } from '@/context/SettingsContext';
 
 const STATUS_STEPS: { status: OrderStatus; label: string; desc: string; icon: any }[] = [
   { status: 'pending', label: 'Chờ Tiếp Nhận', desc: 'Quầy thu ngân đã nhận đơn', icon: Clock },
@@ -32,6 +33,7 @@ const STATUS_STEPS: { status: OrderStatus; label: string; desc: string; icon: an
 ];
 
 function OrderTrackingContent() {
+  const { settings } = useSettings();
   const searchParams = useSearchParams();
   const initialCode = searchParams.get('code') || '';
 
@@ -206,7 +208,7 @@ function OrderTrackingContent() {
                         <div>
                           <h4 className="font-bold">Đơn hàng này đã bị hủy</h4>
                           <p className="text-rose-600 mt-0.5">
-                            Nếu cần hỗ trợ thêm, quý khách vui lòng liên hệ hotline: 0988.123.456
+                            Nếu cần hỗ trợ thêm, quý khách vui lòng liên hệ hotline: {settings.hotline || '0988.123.456'}
                           </p>
                         </div>
                       </div>

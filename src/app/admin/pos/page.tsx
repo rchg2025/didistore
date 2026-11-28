@@ -19,8 +19,10 @@ import {
 import { Category, Product, OrderItem, PaymentMethod } from '@/lib/types';
 import VietQRModal from '@/components/VietQRModal';
 import SmartSelect from '@/components/SmartSelect';
+import { useSettings } from '@/context/SettingsContext';
 
 export default function PosPage() {
+  const { settings } = useSettings();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedCat, setSelectedCat] = useState<string>('all');
@@ -538,9 +540,9 @@ export default function PosPage() {
       {createdOrder && (
         <div id="printable-invoice" ref={invoiceRef} className="hidden print:block p-8 max-w-sm mx-auto text-xs font-mono space-y-3">
           <div className="text-center space-y-1 border-b pb-3">
-            <h2 className="font-bold text-base">DiDi STORE</h2>
-            <p className="text-[10px]">Đ/c: 128 Hoa Sứ, P.7, Q.Phú Nhuận, TP.HCM</p>
-            <p className="text-[10px]">Hotline: 0988.123.456</p>
+            <h2 className="font-bold text-base uppercase">{settings.storeName || 'DiDi STORE'}</h2>
+            <p className="text-[10px]">Đ/c: {settings.address || '128 Hoa Sứ, P.7, Q.Phú Nhuận, TP.HCM'}</p>
+            <p className="text-[10px]">Hotline: {settings.hotline || '0988.123.456'}</p>
             <p className="font-bold pt-1">PHIẾU THANH TOÁN TẠI QUẦY</p>
             <p className="text-[10px]">Mã đơn: #{createdOrder.code}</p>
             <p className="text-[10px]">Thời gian: {new Date(createdOrder.createdAt).toLocaleString('vi-VN')}</p>

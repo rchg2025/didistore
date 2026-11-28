@@ -4,9 +4,11 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ShoppingBag, Sparkles, PackageSearch, ShieldCheck, Menu, X, Store } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useSettings } from '@/context/SettingsContext';
 
 export default function Navbar() {
   const { totalItems, subtotal } = useCart();
+  const { settings } = useSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const formatPrice = (val: number) => {
@@ -18,22 +20,26 @@ export default function Navbar() {
       {/* Top Banner Notice: On-site ordering */}
       <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 text-white text-xs font-semibold py-1.5 px-4 text-center flex items-center justify-center gap-2">
         <Store className="w-3.5 h-3.5" />
-        <span>DiDi Store: Menu Đặt Món Trực Tiếp Tại Quầy & Tại Chỗ • Không Cần Tạo Tài Khoản</span>
+        <span>{settings.storeName || 'DiDi Store'}: {settings.slogan || 'Menu Đặt Món Trực Tiếp Tại Quầy & Tại Chỗ • Không Cần Tạo Tài Khoản'}</span>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-18 gap-4">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform">
-              <Sparkles className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+              {settings.logoUrl ? (
+                <img src={settings.logoUrl} alt={settings.storeName} className="w-full h-full object-contain p-1" />
+              ) : (
+                <Sparkles className="w-6 h-6" />
+              )}
             </div>
             <div>
               <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors">
-                DiDi<span className="text-orange-500">Store</span>
+                {settings.storeName || 'DiDi Store'}
               </span>
               <p className="text-[10px] text-slate-500 font-medium hidden sm:block">
-                Menu Gọi Món: Tượng • Đất Nặn • Nước Uống • Nước Hoa • Đồ Ăn Vặt
+                {settings.slogan || 'Menu Gọi Món: Tượng • Đất Nặn • Nước Uống • Nước Hoa • Đồ Ăn Vặt'}
               </p>
             </div>
           </Link>

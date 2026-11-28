@@ -6,6 +6,8 @@ export const INITIAL_SETTINGS: StoreSetting = {
   hotline: '0988.123.456',
   email: 'lienhe@didistore.vn',
   address: 'Số 128 Đường Hoa Sứ, Phường 7, Quận Phú Nhuận, TP. Hồ Chí Minh',
+  openingHours: '08:00 - 22:00',
+  logoUrl: '/logo.svg',
   bankName: 'MB Bank (Ngân hàng Quân Đội)',
   bankCode: 'MB',
   bankAccount: '0988123456',

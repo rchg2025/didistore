@@ -20,6 +20,7 @@ import {
   RefreshCw,
   Server,
   Cloud,
+  Sparkles,
 } from 'lucide-react';
 import { GoogleDriveConfig, SmtpConfig, StoreSetting } from '@/lib/types';
 
@@ -35,6 +36,9 @@ export default function AdminSettingsPage() {
   const [slogan, setSlogan] = useState('');
   const [hotline, setHotline] = useState('');
   const [address, setAddress] = useState('');
+  const [openingHours, setOpeningHours] = useState('08:00 - 22:00');
+  const [logoUrl, setLogoUrl] = useState('/logo.svg');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [bankName, setBankName] = useState('');
   const [bankCode, setBankCode] = useState('');
   const [bankAccount, setBankAccount] = useState('');
@@ -150,6 +154,8 @@ export default function AdminSettingsPage() {
           setSlogan(data.slogan || '');
           setHotline(data.hotline || '');
           setAddress(data.address || '');
+          setOpeningHours(data.openingHours || '08:00 - 22:00');
+          setLogoUrl(data.logoUrl || '/logo.svg');
           setBankName(data.bankName || 'MB Bank (Ngân hàng Quân Đội)');
           setBankCode(data.bankCode || 'MB');
           setBankAccount(data.bankAccount || '0988123456');
@@ -211,6 +217,8 @@ export default function AdminSettingsPage() {
         slogan,
         hotline,
         address,
+        openingHours,
+        logoUrl,
         bankName,
         bankCode: bankCode.toUpperCase(),
         bankAccount,
@@ -225,11 +233,43 @@ export default function AdminSettingsPage() {
       });
 
       if (!res.ok) throw new Error('Không thể lưu cài đặt cửa hàng');
-      showSuccessBanner('Đã lưu thông tin Cửa hàng & VietQR thành công!');
+      const updated = await res.json();
+      setSettings(updated);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('didi_settings_updated'));
+      }
+      showSuccessBanner('Đã lưu thông tin Cửa hàng, Logo & VietQR thành công!');
     } catch (err: any) {
       alert(err.message || 'Lỗi khi lưu');
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Upload Logo handler
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.url || data.directLink) {
+        const newUrl = data.url || data.directLink;
+        setLogoUrl(newUrl);
+        showSuccessBanner('Đã tải ảnh logo lên thành công!');
+      } else {
+        throw new Error(data.error || 'Lỗi khi tải ảnh logo');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Lỗi khi tải logo');
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -579,6 +619,17 @@ export default function AdminSettingsPage() {
               </div>
 
               <div>
+                <label className="block font-bold text-slate-700 mb-1">Giờ mở cửa / Phục vụ</label>
+                <input
+                  type="text"
+                  value={openingHours}
+                  onChange={(e) => setOpeningHours(e.target.value)}
+                  placeholder="08:00 - 22:00"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+              </div>
+
+              <div>
                 <label className="block font-bold text-slate-700 mb-1">Phí vận chuyển mặc định (VND)</label>
                 <input
                   type="number"
@@ -588,6 +639,62 @@ export default function AdminSettingsPage() {
                   onChange={(e) => setShippingFeeDefault(Number(e.target.value))}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                 />
+              </div>
+
+              {/* Logo Cửa Hàng */}
+              <div className="sm:col-span-2 pt-2 border-t border-slate-100">
+                <label className="block font-bold text-slate-700 mb-2">Logo Cửa Hàng & Menu Trang Quản Trị</label>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center p-1.5 border border-orange-200 overflow-hidden shadow-sm shrink-0">
+                    {logoUrl ? (
+                      <img src={logoUrl} alt="Logo Preview" className="w-full h-full object-contain" />
+                    ) : (
+                      <Sparkles className="w-8 h-8 text-white" />
+                    )}
+                  </div>
+                  <div className="flex-1 w-full space-y-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={logoUrl}
+                        onChange={(e) => setLogoUrl(e.target.value)}
+                        placeholder="/logo.svg hoặc URL hình ảnh"
+                        className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                      />
+                      <label className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold text-xs cursor-pointer transition shrink-0 flex items-center gap-1.5">
+                        {uploadingLogo ? 'Đang tải...' : 'Tải ảnh lên'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleLogoUpload}
+                          disabled={uploadingLogo}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                      <span className="text-slate-500">Gợi ý chọn nhanh:</span>
+                      <button
+                        type="button"
+                        onClick={() => setLogoUrl('/logo.svg')}
+                        className={`px-2 py-0.5 rounded-md font-semibold border transition ${
+                          logoUrl === '/logo.svg' ? 'bg-orange-100 border-orange-300 text-orange-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        Logo SVG Chuẩn (/logo.svg)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLogoUrl('/logo.png')}
+                        className={`px-2 py-0.5 rounded-md font-semibold border transition ${
+                          logoUrl === '/logo.png' ? 'bg-orange-100 border-orange-300 text-orange-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        Logo PNG HD (/logo.png)
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
