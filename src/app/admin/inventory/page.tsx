@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Pagination from '@/components/Pagination';
+import SmartSelect from '@/components/SmartSelect';
 
 interface ProductInventory {
   id: string;
@@ -616,17 +617,17 @@ export default function AdminInventoryPage() {
         {/* ========================================================================= */}
         {activeTab === 'stock' && (
           <div className="p-5 space-y-4">
-            {/* Search and Filters Bar */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Search and Filters Bar on 1 Responsive Line */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
               {/* Smart Search Form */}
-              <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
+              <form onSubmit={handleSearchSubmit} className="relative min-w-[200px] sm:min-w-[260px] flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Tìm theo tên sản phẩm, mã SKU, danh mục (tiếng Việt có/không dấu)..."
+                  placeholder="Tìm tên sản phẩm, mã SKU, danh mục..."
                   value={stockSearch}
                   onChange={(e) => setStockSearch(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                 />
                 {stockSearch && (
                   <button
@@ -635,76 +636,43 @@ export default function AdminInventoryPage() {
                       setStockSearch('');
                       loadData(true);
                     }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </form>
 
-              {/* Status Chips and Category Dropdown */}
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Category Dropdown */}
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                >
-                  <option value="all">Tất cả danh mục</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
-                    </option>
-                  ))}
-                </select>
+              {/* Category Dropdown */}
+              <SmartSelect
+                label="Danh mục"
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                options={[
+                  { value: 'all', label: 'Tất cả danh mục', icon: '📁', count: products.length },
+                  ...categories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    icon: c.icon,
+                  })),
+                ]}
+                searchPlaceholder="Tìm danh mục..."
+              />
 
-                {/* Stock Status Filter Chips */}
-                <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-                  <button
-                    onClick={() => setStockStatusFilter('all')}
-                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition ${
-                      stockStatusFilter === 'all'
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Tất cả ({products.length})
-                  </button>
-                  <button
-                    onClick={() => setStockStatusFilter('out_of_stock')}
-                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition flex items-center gap-1 ${
-                      stockStatusFilter === 'out_of_stock'
-                        ? 'bg-red-500 text-white shadow-sm'
-                        : 'text-red-700 hover:text-red-900'
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-red-400"></span>
-                    Hết hàng ({stats?.outOfStockCount || 0})
-                  </button>
-                  <button
-                    onClick={() => setStockStatusFilter('low_stock')}
-                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition flex items-center gap-1 ${
-                      stockStatusFilter === 'low_stock'
-                        ? 'bg-amber-500 text-white shadow-sm'
-                        : 'text-amber-700 hover:text-amber-900'
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                    Sắp hết ({stats?.lowStockCount || 0})
-                  </button>
-                  <button
-                    onClick={() => setStockStatusFilter('well_stocked')}
-                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition flex items-center gap-1 ${
-                      stockStatusFilter === 'well_stocked'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-emerald-700 hover:text-emerald-900'
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    Còn hàng ({stats?.wellStockedCount || 0})
-                  </button>
-                </div>
-              </div>
+              {/* Stock Status Filter */}
+              <SmartSelect
+                label="Trạng thái tồn"
+                value={stockStatusFilter}
+                onChange={(val: any) => setStockStatusFilter(val)}
+                options={[
+                  { value: 'all', label: 'Tất cả tồn kho', icon: '📦' },
+                  { value: 'out_of_stock', label: 'Hết hàng (0)', icon: '🔴', count: stats?.outOfStockCount },
+                  { value: 'low_stock', label: 'Sắp hết (≤ 5)', icon: '🟡', count: stats?.lowStockCount },
+                  { value: 'well_stocked', label: 'Dồi dào', icon: '🟢', count: stats?.wellStockedCount },
+                ]}
+                searchPlaceholder="Tìm trạng thái..."
+                align="right"
+              />
             </div>
 
             {/* Products Table */}
@@ -964,31 +932,32 @@ export default function AdminInventoryPage() {
         {/* ========================================================================= */}
         {activeTab === 'logs' && (
           <div className="p-5 space-y-4">
-            {/* Filter Logs */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
+            {/* Filter Logs on 1 Responsive Line */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
+              <div className="relative min-w-[200px] sm:min-w-[260px] flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Tìm theo sản phẩm, mã phiếu/đơn, ghi chú, người làm..."
                   value={logSearch}
                   onChange={(e) => setLogSearch(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                 />
               </div>
 
-              <div className="flex items-center gap-2">
-                <select
-                  value={logTypeFilter}
-                  onChange={(e) => setLogTypeFilter(e.target.value)}
-                  className="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none"
-                >
-                  <option value="all">Tất cả loại giao dịch</option>
-                  <option value="import">🟢 Nhập kho (+)</option>
-                  <option value="sale">🔴 Bán hàng (-)</option>
-                  <option value="adjustment">🔵 Kiểm kê / Điều chỉnh</option>
-                </select>
-              </div>
+              <SmartSelect
+                label="Loại giao dịch"
+                value={logTypeFilter}
+                onChange={setLogTypeFilter}
+                options={[
+                  { value: 'all', label: 'Tất cả loại giao dịch', icon: '📋' },
+                  { value: 'import', label: 'Nhập kho (+)', icon: '🟢' },
+                  { value: 'sale', label: 'Bán hàng (-)', icon: '🔴' },
+                  { value: 'adjustment', label: 'Kiểm kê / Điều chỉnh', icon: '🔵' },
+                ]}
+                searchPlaceholder="Tìm loại giao dịch..."
+                align="right"
+              />
             </div>
 
             {/* Logs Table */}
@@ -1222,23 +1191,27 @@ export default function AdminInventoryPage() {
                   <span className="text-xs text-slate-500">{receiptItems.length} sản phẩm được chọn</span>
                 </div>
 
-                <div className="flex gap-2">
-                  <select
+                <div className="flex items-center gap-2">
+                  <SmartSelect
                     value={selectedProdForReceipt}
-                    onChange={(e) => setSelectedProdForReceipt(e.target.value)}
-                    className="flex-1 px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none"
-                  >
-                    <option value="">-- Chọn sản phẩm từ danh mục cửa hàng --</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.categoryIcon} {p.name} (Tồn hiện tại: {p.stock} {p.unit})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedProdForReceipt}
+                    options={[
+                      { value: '', label: '-- Chọn sản phẩm từ danh mục --' },
+                      ...products.map((p) => ({
+                        value: p.id,
+                        label: `${p.name} (Tồn: ${p.stock} ${p.unit})`,
+                        icon: p.categoryIcon,
+                      })),
+                    ]}
+                    placeholder="Tìm và chọn sản phẩm..."
+                    searchPlaceholder="Gõ tên hoặc mã sản phẩm..."
+                    className="flex-1"
+                    dropdownClassName="w-full min-w-[300px]"
+                  />
                   <button
                     type="button"
                     onClick={handleAddProductToReceipt}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0 active:scale-95"
                   >
                     Thêm Vào Phiếu
                   </button>

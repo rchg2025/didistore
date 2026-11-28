@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Category, Product, OrderItem, PaymentMethod } from '@/lib/types';
 import VietQRModal from '@/components/VietQRModal';
+import SmartSelect from '@/components/SmartSelect';
 
 export default function PosPage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -234,45 +235,77 @@ export default function PosPage() {
         {/* Left: Products (7 Cols) */}
         <div className={`space-y-3 lg:col-span-7 ${mobilePosTab === 'products' ? 'block' : 'hidden lg:block'}`}>
           {/* Search & Category Pills */}
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm nhanh sản phẩm theo tên..."
-                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+          <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              <div className="relative min-w-[160px] flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm nhanh món theo tên..."
+                  className="w-full pl-9 pr-7 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+                {search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <SmartSelect
+                label="Danh mục"
+                value={selectedCat}
+                onChange={setSelectedCat}
+                options={[
+                  { value: 'all', label: 'Tất cả danh mục', icon: '📁', count: products.length },
+                  ...categories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    icon: c.icon,
+                    count: products.filter((p) => p.categoryId === c.id).length,
+                  })),
+                ]}
+                searchPlaceholder="Tìm danh mục..."
+                align="right"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar pt-1 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setSelectedCat('all')}
-                className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition ${
+                className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition flex items-center gap-1 active:scale-95 ${
                   selectedCat === 'all'
-                    ? 'bg-orange-500 text-white'
+                    ? 'bg-orange-500 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                Tất cả ({products.length})
+                <span>📁</span>
+                <span>Tất cả ({products.length})</span>
               </button>
-              {categories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setSelectedCat(c.id)}
-                  className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition flex items-center gap-1 ${
-                    selectedCat === c.id
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <span>{c.icon}</span>
-                  <span>{c.name}</span>
-                </button>
-              ))}
+              {categories.map((c) => {
+                const countInCat = products.filter((p) => p.categoryId === c.id).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelectedCat(c.id)}
+                    className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition flex items-center gap-1 active:scale-95 ${
+                      selectedCat === c.id
+                        ? 'bg-orange-500 text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>{c.icon}</span>
+                    <span>{c.name}</span>
+                    <span className="opacity-75 text-[10px]">({countInCat})</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

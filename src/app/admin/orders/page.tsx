@@ -24,6 +24,7 @@ import {
 import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
 import Image from 'next/image';
 import Pagination from '@/components/Pagination';
+import SmartSelect from '@/components/SmartSelect';
 
 const STATUS_TABS: { key: string; label: string }[] = [
   { key: 'all', label: 'Tất cả đơn' },
@@ -147,6 +148,39 @@ function OrdersContent() {
     setCurrentPage(1);
   };
 
+  const channelOptions = [
+    { value: 'all', label: 'Tất cả kênh', icon: '🏬' },
+    { value: 'pos', label: 'Tại quầy (POS)', icon: '🍔' },
+    { value: 'online', label: 'Khách Online', icon: '🌐' },
+  ];
+
+  const paymentStatusOptions = [
+    { value: 'all', label: 'Tất cả thanh toán', icon: '💵' },
+    { value: 'paid', label: 'Đã thu tiền', icon: '🟢' },
+    { value: 'unpaid', label: 'Chưa thu tiền', icon: '🟡' },
+  ];
+
+  const paymentMethodOptions = [
+    { value: 'all', label: 'Tất cả hình thức', icon: '💳' },
+    { value: 'banking', label: 'VietQR / Chuyển khoản', icon: '📲' },
+    { value: 'cod', label: 'Tiền mặt / Trực tiếp', icon: '💵' },
+  ];
+
+  const dateOptions = [
+    { value: 'all', label: 'Toàn bộ thời gian', icon: '📅' },
+    { value: 'today', label: 'Hôm nay', icon: '☀️' },
+    { value: 'yesterday', label: 'Hôm qua', icon: '🌙' },
+    { value: '7days', label: '7 ngày gần nhất', icon: '📆' },
+    { value: 'month', label: 'Tháng này', icon: '🗓️' },
+  ];
+
+  const orderSortOptions = [
+    { value: 'newest', label: 'Mới nhất', icon: '⚡' },
+    { value: 'oldest', label: 'Cũ nhất', icon: '⏳' },
+    { value: 'amount_desc', label: 'Giá trị: Cao → Thấp', icon: '💰' },
+    { value: 'amount_asc', label: 'Giá trị: Thấp → Cao', icon: '🪙' },
+  ];
+
   const filteredOrders = useMemo(() => {
     let result = orders.filter((o) => {
       // Search
@@ -223,142 +257,100 @@ function OrdersContent() {
         </div>
       </div>
 
-      {/* Filter Tabs & Search */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        {/* Top Search & Reset button */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-lg">
+      {/* Smart 1-Line Responsive Control & Filter Bar */}
+      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+        {/* Row 1: Search + Smart Dropdowns on 1 responsive scrollable line */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
+          {/* Quick Search */}
+          <div className="relative min-w-[180px] sm:min-w-[240px] flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo mã đơn (DIDI-xxxx), tên khách hoặc SĐT..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+              placeholder="Tìm mã đơn, tên khách, SĐT..."
+              className="w-full pl-9 pr-7 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
               >
                 ✕
               </button>
             )}
           </div>
 
+          <SmartSelect
+            label="Kênh"
+            value={channelFilter}
+            onChange={(val: any) => setChannelFilter(val)}
+            options={channelOptions}
+            searchPlaceholder="Tìm kênh..."
+          />
+
+          <SmartSelect
+            label="Thu tiền"
+            value={paymentStatusFilter}
+            onChange={(val: any) => setPaymentStatusFilter(val)}
+            options={paymentStatusOptions}
+            searchPlaceholder="Tìm trạng thái thu tiền..."
+          />
+
+          <SmartSelect
+            label="Hình thức"
+            value={paymentMethodFilter}
+            onChange={(val: any) => setPaymentMethodFilter(val)}
+            options={paymentMethodOptions}
+            searchPlaceholder="Tìm hình thức thanh toán..."
+          />
+
+          <SmartSelect
+            label="Thời gian"
+            value={dateFilter}
+            onChange={(val: any) => setDateFilter(val)}
+            options={dateOptions}
+            searchPlaceholder="Tìm thời gian..."
+          />
+
+          <SmartSelect
+            label="Sắp xếp"
+            value={sortOrder}
+            onChange={(val: any) => setSortOrder(val)}
+            options={orderSortOptions}
+            searchPlaceholder="Tìm kiểu sắp xếp..."
+            align="right"
+          />
+
+          {/* Reset Filters button */}
           {isFiltered && (
             <button
               onClick={resetFilters}
-              className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"
+              title="Đặt lại tất cả bộ lọc"
+              className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center gap-1 shrink-0 whitespace-nowrap active:scale-95"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Xóa bộ lọc ({filteredOrders.length}/{orders.length})</span>
+              <span>Xóa lọc ({filteredOrders.length}/{orders.length})</span>
             </button>
           )}
         </div>
 
-        {/* Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar">
+        {/* Row 2: Status Tabs on 1 line */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar pt-2 border-t border-slate-100">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setSelectedStatus(tab.key)}
-              className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap active:scale-95 ${
                 selectedStatus === tab.key
-                  ? 'bg-orange-500 text-white shadow-sm'
+                  ? 'bg-orange-500 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
               {tab.label}
             </button>
           ))}
-        </div>
-
-        {/* Smart Filters Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-100 text-xs">
-          {/* Channel */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Kênh bán
-            </label>
-            <select
-              value={channelFilter}
-              onChange={(e: any) => setChannelFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            >
-              <option value="all">Tất cả kênh</option>
-              <option value="pos">Tại quầy (POS)</option>
-              <option value="online">Khách Online</option>
-            </select>
-          </div>
-
-          {/* Payment Status */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Thu tiền
-            </label>
-            <select
-              value={paymentStatusFilter}
-              onChange={(e: any) => setPaymentStatusFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            >
-              <option value="all">Tất cả thanh toán</option>
-              <option value="paid">Đã thu tiền</option>
-              <option value="unpaid">Chưa thu tiền</option>
-            </select>
-          </div>
-
-          {/* Payment Method */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Hình thức
-            </label>
-            <select
-              value={paymentMethodFilter}
-              onChange={(e: any) => setPaymentMethodFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            >
-              <option value="all">Tất cả hình thức</option>
-              <option value="banking">VietQR / Chuyển khoản</option>
-              <option value="cod">Tiền mặt / Trực tiếp</option>
-            </select>
-          </div>
-
-          {/* Date Filter */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Thời gian
-            </label>
-            <select
-              value={dateFilter}
-              onChange={(e: any) => setDateFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            >
-              <option value="all">Toàn bộ thời gian</option>
-              <option value="today">Hôm nay</option>
-              <option value="yesterday">Hôm qua</option>
-              <option value="7days">7 ngày gần nhất</option>
-              <option value="month">Tháng này</option>
-            </select>
-          </div>
-
-          {/* Sort order */}
-          <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Sắp xếp
-            </label>
-            <select
-              value={sortOrder}
-              onChange={(e: any) => setSortOrder(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            >
-              <option value="newest">Mới nhất</option>
-              <option value="oldest">Cũ nhất</option>
-              <option value="amount_desc">Giá trị: Cao → Thấp</option>
-              <option value="amount_asc">Giá trị: Thấp → Cao</option>
-            </select>
-          </div>
         </div>
       </div>
 

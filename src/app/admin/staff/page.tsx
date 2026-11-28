@@ -5,6 +5,7 @@ import { Users, Plus, ShieldCheck, Edit2, Lock, CheckCircle2, XCircle, Search, R
 import { User, UserRole } from '@/lib/types';
 import { ROLE_LABELS } from '@/lib/permissions';
 import Pagination from '@/components/Pagination';
+import SmartSelect from '@/components/SmartSelect';
 
 export default function AdminStaffPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -153,6 +154,19 @@ export default function AdminStaffPage() {
     setCurrentPage(1);
   };
 
+  const roleOptions = [
+    { value: 'all', label: 'Tất cả vai trò', icon: '👥' },
+    { value: 'admin', label: 'Quản trị viên (Admin)', icon: '👑', badge: 'Toàn quyền' },
+    { value: 'manager', label: 'Quản lý kho & đơn (Manager)', icon: '🛡️', badge: 'Kho & Đơn' },
+    { value: 'sales', label: 'Nhân viên bán hàng (Sales)', icon: '🏷️', badge: 'POS' },
+  ];
+
+  const userStatusOptions = [
+    { value: 'all', label: 'Tất cả trạng thái', icon: '📋' },
+    { value: 'active', label: 'Đang hoạt động', icon: '🟢' },
+    { value: 'locked', label: 'Đã bị khóa', icon: '🔴' },
+  ];
+
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
       if (roleFilter !== 'all' && u.role !== roleFilter) return false;
@@ -200,70 +214,54 @@ export default function AdminStaffPage() {
         </button>
       </div>
 
-      {/* Smart Filters Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-lg">
+      {/* Smart 1-Line Responsive Control & Filter Bar */}
+      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+          <div className="relative min-w-[180px] sm:min-w-[240px] flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo họ tên, username, email, số điện thoại..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+              placeholder="Tìm theo họ tên, username, email, SĐT..."
+              className="w-full pl-9 pr-7 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
               >
                 ✕
               </button>
             )}
           </div>
 
+          <SmartSelect
+            label="Vai trò"
+            value={roleFilter}
+            onChange={setRoleFilter}
+            options={roleOptions}
+            searchPlaceholder="Tìm vai trò..."
+          />
+
+          <SmartSelect
+            label="Trạng thái"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={userStatusOptions}
+            searchPlaceholder="Tìm trạng thái..."
+          />
+
           {isFiltered && (
             <button
               onClick={resetFilters}
-              className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"
+              title="Đặt lại tất cả bộ lọc"
+              className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center gap-1 shrink-0 whitespace-nowrap active:scale-95"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Xóa bộ lọc ({filteredUsers.length}/{users.length})</span>
+              <span>Xóa lọc ({filteredUsers.length}/{users.length})</span>
             </button>
           )}
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
-          <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Vai trò / Phân quyền
-            </label>
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            >
-              <option value="all">Tất cả vai trò</option>
-              <option value="admin">Quản trị viên (Admin)</option>
-              <option value="manager">Quản lý kho & đơn (Manager)</option>
-              <option value="sales">Nhân viên bán hàng (Sales)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Trạng thái tài khoản
-            </label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="active">Đang hoạt động</option>
-              <option value="locked">Đã bị khóa</option>
-            </select>
-          </div>
         </div>
       </div>
 
@@ -489,15 +487,19 @@ export default function AdminStaffPage() {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Nhóm quyền (Vai trò) *</label>
-                <select
+                <SmartSelect
                   value={formRole}
-                  onChange={(e) => setFormRole(e.target.value as UserRole)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                >
-                  <option value="sales">Bán Hàng (Sales - Bán POS, quản lý đơn, kiểm tra tồn kho)</option>
-                  <option value="manager">Quản Lý (Manager - Quản lý hàng hóa, đơn hàng, báo cáo)</option>
-                  <option value="admin">Quản Trị Viên (Admin - Toàn quyền hệ thống, nhân sự, cài đặt)</option>
-                </select>
+                  onChange={(val: any) => setFormRole(val as UserRole)}
+                  options={[
+                    { value: 'sales', label: 'Bán Hàng (Sales - POS, đơn hàng, kiểm kho)', icon: '🏷️' },
+                    { value: 'manager', label: 'Quản Lý (Manager - Quản lý kho, đơn, báo cáo)', icon: '🛡️' },
+                    { value: 'admin', label: 'Quản Trị Viên (Admin - Toàn quyền hệ thống)', icon: '👑' },
+                  ]}
+                  placeholder="Chọn vai trò"
+                  searchPlaceholder="Tìm vai trò..."
+                  className="w-full"
+                  dropdownClassName="w-full min-w-[280px]"
+                />
               </div>
 
               <div className="flex items-center gap-2 pt-2">
