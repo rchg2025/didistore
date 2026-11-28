@@ -44,3 +44,28 @@ export async function PUT(
     return NextResponse.json({ error: 'Lỗi khi cập nhật đơn hàng' }, { status: 500 });
   }
 }
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUserFromReq(req);
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json(
+      { error: 'Chỉ tài khoản thuộc nhóm quyền Quản Trị Viên (Admin) mới có quyền xóa đơn hàng' },
+      { status: 403 }
+    );
+  }
+
+  const { id } = await params;
+  try {
+    const success = await db.deleteOrder(id);
+    if (!success) {
+      return NextResponse.json({ error: 'Không tìm thấy đơn hàng cần xóa' }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, message: 'Đã xóa đơn hàng thành công' });
+  } catch (error) {
+    console.error('Error deleting order:', error);
+    return NextResponse.json({ error: 'Lỗi khi xóa đơn hàng' }, { status: 500 });
+  }
+}

@@ -17,42 +17,40 @@ interface OrderNotificationContextType {
 
 const OrderNotificationContext = createContext<OrderNotificationContextType | undefined>(undefined);
 
-// Web Audio API synthesized POS notification chime
-function playChimeSound() {
+// Web Audio API synthesized chime as reliable fallback
+function playSynthesizedChime() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     if (ctx.state === 'suspended') {
-      ctx.resume();
+      ctx.resume().catch(() => {});
     }
     const now = ctx.currentTime;
 
-    // First tone (A5 - 880 Hz)
     const osc1 = ctx.createOscillator();
     const gain1 = ctx.createGain();
     osc1.type = 'sine';
     osc1.frequency.setValueAtTime(880, now);
-    gain1.gain.setValueAtTime(0.3, now);
+    gain1.gain.setValueAtTime(0.4, now);
     gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
     osc1.connect(gain1);
     gain1.connect(ctx.destination);
     osc1.start(now);
     osc1.stop(now + 0.35);
 
-    // Second tone (E6 - 1320 Hz)
     const osc2 = ctx.createOscillator();
     const gain2 = ctx.createGain();
     osc2.type = 'triangle';
     osc2.frequency.setValueAtTime(1320, now + 0.12);
-    gain2.gain.setValueAtTime(0.35, now + 0.12);
+    gain2.gain.setValueAtTime(0.45, now + 0.12);
     gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
     osc2.connect(gain2);
     gain2.connect(ctx.destination);
     osc2.start(now + 0.12);
     osc2.stop(now + 0.65);
   } catch (err) {
-    console.warn('Unable to play audio notification chime:', err);
+    console.warn('Unable to play synthesized chime:', err);
   }
 }
 
@@ -60,9 +58,50 @@ export function OrderNotificationProvider({ children }: { children: React.ReactN
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [latestOrder, setLatestOrder] = useState<Order | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [audioUnlocked, setAudioUnlocked] = useState<boolean>(false);
   const knownOrderIdsRef = useRef<Set<string>>(new Set());
   const isFirstLoadRef = useRef<boolean>(true);
   const dismissTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+
+  // Initialize HTML5 Audio and pre-unlock on first user interaction
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const audio = new Audio('/sounds/ding.wav');
+      audio.preload = 'auto';
+      audioElRef.current = audio;
+    }
+
+    const unlockAudio = () => {
+      setAudioUnlocked(true);
+      if (audioElRef.current) {
+        audioElRef.current.play().then(() => {
+          audioElRef.current?.pause();
+          if (audioElRef.current) audioElRef.current.currentTime = 0;
+        }).catch(() => {});
+      }
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) {
+          const dummy = new AudioCtx();
+          dummy.resume().then(() => dummy.close()).catch(() => {});
+        }
+      } catch {}
+      window.removeEventListener('click', unlockAudio);
+      window.removeEventListener('touchstart', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+
+    window.addEventListener('click', unlockAudio);
+    window.addEventListener('touchstart', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+
+    return () => {
+      window.removeEventListener('click', unlockAudio);
+      window.removeEventListener('touchstart', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
 
   // Restore sound preference from localStorage
   useEffect(() => {
@@ -74,6 +113,24 @@ export function OrderNotificationProvider({ children }: { children: React.ReactN
     } catch {}
   }, []);
 
+  const playNotificationSound = useCallback(() => {
+    try {
+      if (audioElRef.current) {
+        audioElRef.current.currentTime = 0;
+        const playPromise = audioElRef.current.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            playSynthesizedChime();
+          });
+        }
+      } else {
+        playSynthesizedChime();
+      }
+    } catch {
+      playSynthesizedChime();
+    }
+  }, []);
+
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
       const next = !prev;
@@ -81,15 +138,11 @@ export function OrderNotificationProvider({ children }: { children: React.ReactN
         localStorage.setItem('didi_admin_sound_enabled', String(next));
       } catch {}
       if (next) {
-        playChimeSound();
+        playNotificationSound();
       }
       return next;
     });
-  }, []);
-
-  const playNotificationSound = useCallback(() => {
-    playChimeSound();
-  }, []);
+  }, [playNotificationSound]);
 
   const dismissNotification = useCallback(() => {
     setLatestOrder(null);
@@ -129,7 +182,7 @@ export function OrderNotificationProvider({ children }: { children: React.ReactN
 
         // Play sound if enabled
         if (soundEnabled) {
-          playChimeSound();
+          playNotificationSound();
         }
 
         // Dispatch window event so orders page or POS page can auto-refresh

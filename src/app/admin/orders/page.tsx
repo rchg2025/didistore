@@ -24,8 +24,9 @@ import {
   Volume2,
   VolumeX,
   Bell,
+  Trash2,
 } from 'lucide-react';
-import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
+import { Order, OrderStatus, PaymentStatus, User } from '@/lib/types';
 import Image from 'next/image';
 import Pagination from '@/components/Pagination';
 import SmartSelect from '@/components/SmartSelect';
@@ -44,12 +45,39 @@ const STATUS_TABS: { key: string; label: string }[] = [
 function OrdersContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get('status') || 'all';
-  const { pendingCount, soundEnabled, toggleSound } = useOrderNotification();
+  const { pendingCount, soundEnabled, toggleSound, playNotificationSound } = useOrderNotification();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedStatus, setSelectedStatus] = useState(initialStatus);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Current logged in user for admin role checks
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  // Selected Order for Modal
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [updating, setUpdating] = useState(false);
+
+  // Delete Order confirmation modal
+  const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Check auth user
+  useEffect(() => {
+    async function checkUser() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          setCurrentUser(data.user);
+        }
+      } catch {}
+    }
+    checkUser();
+  }, []);
+
+  const isAdmin = currentUser?.role === 'admin';
 
   // Smart filters & Pagination states
   const [channelFilter, setChannelFilter] = useState<'all' | 'pos' | 'online'>('all');
@@ -60,9 +88,28 @@ function OrdersContent() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(20);
 
-  // Selected Order for Modal
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [updating, setUpdating] = useState(false);
+  const handleDeleteOrder = async () => {
+    if (!orderToDelete) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/orders/${orderToDelete.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Lỗi khi xóa đơn hàng');
+      }
+      setOrders((prev) => prev.filter((o) => o.id !== orderToDelete.id && o.code !== orderToDelete.code));
+      if (selectedOrder?.id === orderToDelete.id) {
+        setSelectedOrder(null);
+      }
+      setOrderToDelete(null);
+    } catch (err: any) {
+      alert(err.message || 'Lỗi xóa đơn hàng');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -535,13 +582,27 @@ function OrdersContent() {
                         {new Date(ord.createdAt).toLocaleDateString('vi-VN')}
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => setSelectedOrder(ord)}
-                          className="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs transition inline-flex items-center gap-1"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Chi tiết</span>
-                        </button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => setSelectedOrder(ord)}
+                            className="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs transition inline-flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Chi tiết</span>
+                          </button>
+                          {isAdmin && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOrderToDelete(ord);
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                              title="Xóa đơn hàng (Admin)"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -614,9 +675,24 @@ function OrdersContent() {
 
                   <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-50">
                     <span>{new Date(ord.createdAt).toLocaleDateString('vi-VN')} {new Date(ord.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
-                    <span className="text-orange-600 font-bold flex items-center gap-1">
-                      Xem chi tiết →
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOrderToDelete(ord);
+                          }}
+                          className="text-rose-500 hover:text-rose-700 font-semibold p-1"
+                          title="Xóa đơn hàng"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <span className="text-orange-600 font-bold flex items-center gap-1">
+                        Xem chi tiết →
+                      </span>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -775,21 +851,78 @@ function OrdersContent() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrderToDelete(selectedOrder);
+                    }}
+                    className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl flex items-center gap-1.5 transition active:scale-95"
+                  >
+                    <Trash2 className="w-4 h-4 text-rose-600" />
+                    <span>Xóa Đơn Hàng</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>In Hóa Đơn</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal for Admin */}
+      {orderToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-rose-200">
+            <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div className="text-center space-y-1">
+              <h3 className="font-black text-slate-900 text-base">Xác Nhận Xóa Đơn Hàng?</h3>
+              <p className="text-xs text-slate-500">
+                Bạn có chắc chắn muốn xóa vĩnh viễn đơn hàng{' '}
+                <strong className="text-slate-900 font-mono">#{orderToDelete.code}</strong> của khách{' '}
+                <strong className="text-slate-900">{orderToDelete.customerName}</strong> ({formatPrice(orderToDelete.finalAmount)})?
+              </p>
+              <p className="text-[11px] text-rose-600 font-medium pt-1">
+                ⚠️ Thao tác này dành riêng cho Admin và không thể hoàn tác!
+              </p>
+            </div>
+            <div className="flex gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition"
+                disabled={deleting}
+                onClick={() => setOrderToDelete(null)}
+                className="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
               >
-                <Printer className="w-4 h-4" />
-                <span>In Hóa Đơn</span>
+                Hủy bỏ
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
+                disabled={deleting}
+                onClick={handleDeleteOrder}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-md transition flex items-center justify-center gap-1.5"
               >
-                Đóng
+                {deleting ? 'Đang xóa...' : 'Xác Nhận Xóa'}
               </button>
             </div>
           </div>

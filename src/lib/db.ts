@@ -526,6 +526,16 @@ export const db = {
     return d.orders[idx];
   },
 
+  deleteOrder: async (id: string): Promise<boolean> => {
+    const d = await getDb();
+    const initialLen = d.orders.length;
+    const k = id.trim().toLowerCase();
+    d.orders = d.orders.filter((o) => o.id.toLowerCase() !== k && o.code.toLowerCase() !== k);
+    if (d.orders.length === initialLen) return false;
+    await saveDb(d);
+    return true;
+  },
+
   // --- SETTINGS ---
   getSettings: async (): Promise<StoreSetting> => {
     const d = await getDb();
