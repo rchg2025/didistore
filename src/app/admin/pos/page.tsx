@@ -174,7 +174,7 @@ export default function PosPage() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full">
       {/* Title */}
       <div className="flex items-center justify-between">
         <div>

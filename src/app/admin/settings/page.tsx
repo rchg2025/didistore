@@ -317,7 +317,7 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6 w-full">
       {/* Title */}
       <div>
         <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">

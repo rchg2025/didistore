@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   Package,
@@ -18,9 +18,12 @@ import {
   Phone,
   MapPin,
   Calendar,
+  RotateCcw,
+  ArrowUpDown,
 } from 'lucide-react';
 import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
 import Image from 'next/image';
+import Pagination from '@/components/Pagination';
 
 const STATUS_TABS: { key: string; label: string }[] = [
   { key: 'all', label: 'Tất cả đơn' },
@@ -40,6 +43,15 @@ function OrdersContent() {
   const [selectedStatus, setSelectedStatus] = useState(initialStatus);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Smart filters & Pagination states
+  const [channelFilter, setChannelFilter] = useState<'all' | 'pos' | 'online'>('all');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<'all' | 'paid' | 'unpaid'>('all');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<'all' | 'banking' | 'cod'>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | '7days' | 'month'>('all');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'amount_desc' | 'amount_asc'>('newest');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(20);
 
   // Selected Order for Modal
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -110,18 +122,95 @@ function OrdersContent() {
     }
   };
 
-  const filteredOrders = orders.filter((o) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase().trim();
-    return (
-      o.code.toLowerCase().includes(q) ||
-      o.customerName.toLowerCase().includes(q) ||
-      o.customerPhone.includes(q)
-    );
-  });
+  // Reset to page 1 whenever any filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedStatus, channelFilter, paymentStatusFilter, paymentMethodFilter, dateFilter, sortOrder]);
+
+  const isFiltered =
+    search.trim() !== '' ||
+    selectedStatus !== 'all' ||
+    channelFilter !== 'all' ||
+    paymentStatusFilter !== 'all' ||
+    paymentMethodFilter !== 'all' ||
+    dateFilter !== 'all' ||
+    sortOrder !== 'newest';
+
+  const resetFilters = () => {
+    setSearch('');
+    setSelectedStatus('all');
+    setChannelFilter('all');
+    setPaymentStatusFilter('all');
+    setPaymentMethodFilter('all');
+    setDateFilter('all');
+    setSortOrder('newest');
+    setCurrentPage(1);
+  };
+
+  const filteredOrders = useMemo(() => {
+    let result = orders.filter((o) => {
+      // Search
+      if (search.trim()) {
+        const q = search.toLowerCase().trim();
+        const matchCode = o.code.toLowerCase().includes(q);
+        const matchName = o.customerName.toLowerCase().includes(q);
+        const matchPhone = o.customerPhone.includes(q);
+        if (!matchCode && !matchName && !matchPhone) return false;
+      }
+
+      // Channel
+      if (channelFilter !== 'all' && o.channel !== channelFilter) return false;
+
+      // Payment Status
+      if (paymentStatusFilter !== 'all' && o.paymentStatus !== paymentStatusFilter) return false;
+
+      // Payment Method
+      if (paymentMethodFilter !== 'all' && o.paymentMethod !== paymentMethodFilter) return false;
+
+      // Date Filter
+      if (dateFilter !== 'all') {
+        const orderDate = new Date(o.createdAt);
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startOfYesterday = new Date(startOfToday.getTime() - 86400000);
+
+        if (dateFilter === 'today' && orderDate < startOfToday) return false;
+        if (dateFilter === 'yesterday' && (orderDate < startOfYesterday || orderDate >= startOfToday)) return false;
+        if (dateFilter === '7days' && orderDate < new Date(now.getTime() - 7 * 86400000)) return false;
+        if (dateFilter === 'month') {
+          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          if (orderDate < startOfMonth) return false;
+        }
+      }
+
+      return true;
+    });
+
+    // Sorting
+    result.sort((a, b) => {
+      switch (sortOrder) {
+        case 'oldest':
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case 'amount_desc':
+          return b.finalAmount - a.finalAmount;
+        case 'amount_asc':
+          return a.finalAmount - b.finalAmount;
+        case 'newest':
+        default:
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+    });
+
+    return result;
+  }, [orders, search, channelFilter, paymentStatusFilter, paymentMethodFilter, dateFilter, sortOrder]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, currentPage, pageSize]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
@@ -136,20 +225,40 @@ function OrdersContent() {
 
       {/* Filter Tabs & Search */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        {/* Search */}
-        <div className="relative max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo mã đơn (DIDI-xxxx), tên khách hoặc SĐT..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-          />
+        {/* Top Search & Reset button */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-lg">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm theo mã đơn (DIDI-xxxx), tên khách hoặc SĐT..."
+              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {isFiltered && (
+            <button
+              onClick={resetFilters}
+              className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Xóa bộ lọc ({filteredOrders.length}/{orders.length})</span>
+            </button>
+          )}
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.key}
@@ -165,10 +274,96 @@ function OrdersContent() {
             </button>
           ))}
         </div>
+
+        {/* Smart Filters Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-100 text-xs">
+          {/* Channel */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Kênh bán
+            </label>
+            <select
+              value={channelFilter}
+              onChange={(e: any) => setChannelFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Tất cả kênh</option>
+              <option value="pos">Tại quầy (POS)</option>
+              <option value="online">Khách Online</option>
+            </select>
+          </div>
+
+          {/* Payment Status */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Thu tiền
+            </label>
+            <select
+              value={paymentStatusFilter}
+              onChange={(e: any) => setPaymentStatusFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Tất cả thanh toán</option>
+              <option value="paid">Đã thu tiền</option>
+              <option value="unpaid">Chưa thu tiền</option>
+            </select>
+          </div>
+
+          {/* Payment Method */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Hình thức
+            </label>
+            <select
+              value={paymentMethodFilter}
+              onChange={(e: any) => setPaymentMethodFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Tất cả hình thức</option>
+              <option value="banking">VietQR / Chuyển khoản</option>
+              <option value="cod">Tiền mặt / Trực tiếp</option>
+            </select>
+          </div>
+
+          {/* Date Filter */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Thời gian
+            </label>
+            <select
+              value={dateFilter}
+              onChange={(e: any) => setDateFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Toàn bộ thời gian</option>
+              <option value="today">Hôm nay</option>
+              <option value="yesterday">Hôm qua</option>
+              <option value="7days">7 ngày gần nhất</option>
+              <option value="month">Tháng này</option>
+            </select>
+          </div>
+
+          {/* Sort order */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Sắp xếp
+            </label>
+            <select
+              value={sortOrder}
+              onChange={(e: any) => setSortOrder(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="newest">Mới nhất</option>
+              <option value="oldest">Cũ nhất</option>
+              <option value="amount_desc">Giá trị: Cao → Thấp</option>
+              <option value="amount_asc">Giá trị: Thấp → Cao</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       {/* Orders Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden w-full">
         {loading ? (
           <div className="p-8 text-center text-xs text-slate-400 animate-pulse">
             Đang tải danh sách đơn hàng...
@@ -176,7 +371,15 @@ function OrdersContent() {
         ) : filteredOrders.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-400 space-y-2">
             <Package className="w-8 h-8 mx-auto text-slate-300" />
-            <p>Không có đơn hàng nào trong trạng thái này</p>
+            <p>Không có đơn hàng nào khớp với bộ lọc</p>
+            {isFiltered && (
+              <button
+                onClick={resetFilters}
+                className="text-xs font-bold text-orange-600 hover:underline"
+              >
+                Đặt lại bộ lọc
+              </button>
+            )}
           </div>
         ) : (
           <div>
@@ -196,7 +399,7 @@ function OrdersContent() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredOrders.map((ord) => (
+                  {paginatedOrders.map((ord) => (
                     <tr key={ord.id} className="hover:bg-slate-50/80 transition">
                       <td className="py-3 px-4 font-mono font-black text-slate-900">
                         #{ord.code}
@@ -270,7 +473,7 @@ function OrdersContent() {
 
             {/* Mobile Card View */}
             <div className="block sm:hidden divide-y divide-slate-100">
-              {filteredOrders.map((ord) => (
+              {paginatedOrders.map((ord) => (
                 <div
                   key={ord.id}
                   onClick={() => setSelectedOrder(ord)}
@@ -340,6 +543,16 @@ function OrdersContent() {
                 </div>
               ))}
             </div>
+
+            {/* Pagination */}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredOrders.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[20, 50, 100]}
+            />
           </div>
         )}
       </div>

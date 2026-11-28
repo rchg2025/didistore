@@ -109,7 +109,7 @@ export default function AdminCategoriesPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900">

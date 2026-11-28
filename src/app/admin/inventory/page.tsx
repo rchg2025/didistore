@@ -29,6 +29,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import Image from 'next/image';
+import Pagination from '@/components/Pagination';
 
 interface ProductInventory {
   id: string;
@@ -374,6 +375,41 @@ export default function AdminInventoryPage() {
     return products.filter((p) => p.stock <= 5).sort((a, b) => a.stock - b.stock);
   }, [products]);
 
+  // Pagination states for the 3 tabs
+  const [stockPage, setStockPage] = useState(1);
+  const [stockPageSize, setStockPageSize] = useState(20);
+  const [receiptPage, setReceiptPage] = useState(1);
+  const [receiptPageSize, setReceiptPageSize] = useState(20);
+  const [logPage, setLogPage] = useState(1);
+  const [logPageSize, setLogPageSize] = useState(20);
+
+  useEffect(() => {
+    setStockPage(1);
+  }, [stockSearch, categoryFilter, stockStatusFilter]);
+
+  useEffect(() => {
+    setReceiptPage(1);
+  }, [receiptSearch]);
+
+  useEffect(() => {
+    setLogPage(1);
+  }, [logSearch, logTypeFilter]);
+
+  const paginatedProducts = useMemo(() => {
+    const start = (stockPage - 1) * stockPageSize;
+    return products.slice(start, start + stockPageSize);
+  }, [products, stockPage, stockPageSize]);
+
+  const paginatedReceipts = useMemo(() => {
+    const start = (receiptPage - 1) * receiptPageSize;
+    return filteredReceipts.slice(start, start + receiptPageSize);
+  }, [filteredReceipts, receiptPage, receiptPageSize]);
+
+  const paginatedLogs = useMemo(() => {
+    const start = (logPage - 1) * logPageSize;
+    return filteredLogs.slice(start, start + logPageSize);
+  }, [filteredLogs, logPage, logPageSize]);
+
   return (
     <div className="space-y-6">
       {/* Toast Alert */}
@@ -703,7 +739,7 @@ export default function AdminInventoryPage() {
                         </td>
                       </tr>
                     ) : (
-                      products.map((p) => {
+                      paginatedProducts.map((p) => {
                         const isOutOfStock = p.stock === 0;
                         const isLowStock = p.stock > 0 && p.stock <= 5;
 
@@ -813,6 +849,13 @@ export default function AdminInventoryPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={stockPage}
+                totalItems={products.length}
+                pageSize={stockPageSize}
+                onPageChange={setStockPage}
+                onPageSizeChange={setStockPageSize}
+              />
             </div>
           </div>
         )}
@@ -868,7 +911,7 @@ export default function AdminInventoryPage() {
                         </td>
                       </tr>
                     ) : (
-                      filteredReceipts.map((rcp) => (
+                      paginatedReceipts.map((rcp) => (
                         <tr key={rcp.id} className="hover:bg-slate-50/70 transition">
                           <td className="py-3.5 px-4 font-mono font-bold text-orange-600">
                             {rcp.code}
@@ -908,12 +951,16 @@ export default function AdminInventoryPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={receiptPage}
+                totalItems={filteredReceipts.length}
+                pageSize={receiptPageSize}
+                onPageChange={setReceiptPage}
+                onPageSizeChange={setReceiptPageSize}
+              />
             </div>
           </div>
         )}
-
-        {/* ========================================================================= */}
-        {/* TAB 3: LỊCH SỬ BIẾN ĐỘNG KHO                                              */}
         {/* ========================================================================= */}
         {activeTab === 'logs' && (
           <div className="p-5 space-y-4">
@@ -967,7 +1014,7 @@ export default function AdminInventoryPage() {
                         </td>
                       </tr>
                     ) : (
-                      filteredLogs.map((log) => {
+                      paginatedLogs.map((log) => {
                         const isPlus = log.changeQty > 0;
                         return (
                           <tr key={log.id} className="hover:bg-slate-50/70 transition">
@@ -1022,12 +1069,16 @@ export default function AdminInventoryPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={logPage}
+                totalItems={filteredLogs.length}
+                pageSize={logPageSize}
+                onPageChange={setLogPage}
+                onPageSizeChange={setLogPageSize}
+              />
             </div>
           </div>
         )}
-
-        {/* ========================================================================= */}
-        {/* TAB 4: CẢNH BÁO CẦN NHẬP HÀNG                                             */}
         {/* ========================================================================= */}
         {activeTab === 'alerts' && (
           <div className="p-5 space-y-4">

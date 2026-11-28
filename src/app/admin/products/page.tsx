@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import Image from 'next/image';
 import {
   Store,
@@ -12,10 +12,15 @@ import {
   CheckCircle2,
   XCircle,
   Eye,
+  Filter,
+  ArrowUpDown,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { Category, Product, User } from '@/lib/types';
 import { hasPermission } from '@/lib/permissions';
 import DriveImageUploader from '@/components/DriveImageUploader';
+import Pagination from '@/components/Pagination';
 
 export default function AdminProductsPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -24,6 +29,14 @@ export default function AdminProductsPage() {
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [loading, setLoading] = useState(true);
+
+  // Smart filters & Pagination states
+  const [stockFilter, setStockFilter] = useState<'all' | 'in_stock' | 'low_stock' | 'out_of_stock'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'available' | 'unavailable' | 'featured'>('all');
+  const [priceFilter, setPriceFilter] = useState<'all' | 'under_30k' | '30k_70k' | '70k_150k' | 'above_150k'>('all');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'stock_asc' | 'stock_desc' | 'price_asc' | 'price_desc' | 'name_asc'>('newest');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(20);
 
   // Edit / Add Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -177,17 +190,92 @@ export default function AdminProductsPage() {
     }
   };
 
-  const filteredProducts = products.filter((p) => {
-    const matchCat = selectedCat === 'all' || p.categoryId === selectedCat;
-    const matchSearch =
-      search.trim() === '' ||
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.slug.toLowerCase().includes(search.toLowerCase());
-    return matchCat && matchSearch;
-  });
+  // Reset to page 1 whenever any filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedCat, stockFilter, statusFilter, priceFilter, sortOrder]);
+
+  const isFiltered =
+    search.trim() !== '' ||
+    selectedCat !== 'all' ||
+    stockFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    priceFilter !== 'all' ||
+    sortOrder !== 'newest';
+
+  const resetFilters = () => {
+    setSearch('');
+    setSelectedCat('all');
+    setStockFilter('all');
+    setStatusFilter('all');
+    setPriceFilter('all');
+    setSortOrder('newest');
+    setCurrentPage(1);
+  };
+
+  const filteredProducts = useMemo(() => {
+    let result = products.filter((p) => {
+      // Category filter
+      if (selectedCat !== 'all' && p.categoryId !== selectedCat) return false;
+
+      // Smart Search: name, slug, id, description
+      if (search.trim()) {
+        const q = search.toLowerCase().trim();
+        const matchName = p.name.toLowerCase().includes(q);
+        const matchSlug = p.slug?.toLowerCase().includes(q);
+        const matchId = p.id.toLowerCase().includes(q);
+        const matchDesc = p.description?.toLowerCase().includes(q);
+        if (!matchName && !matchSlug && !matchId && !matchDesc) return false;
+      }
+
+      // Stock status filter
+      if (stockFilter === 'out_of_stock' && p.stock > 0) return false;
+      if (stockFilter === 'low_stock' && (p.stock === 0 || p.stock > 5)) return false;
+      if (stockFilter === 'in_stock' && p.stock <= 5) return false;
+
+      // Business status filter
+      if (statusFilter === 'available' && (!p.isAvailable || p.stock <= 0)) return false;
+      if (statusFilter === 'unavailable' && (p.isAvailable && p.stock > 0)) return false;
+      if (statusFilter === 'featured' && !p.isFeatured) return false;
+
+      // Price range filter
+      if (priceFilter === 'under_30k' && p.price >= 30000) return false;
+      if (priceFilter === '30k_70k' && (p.price < 30000 || p.price > 70000)) return false;
+      if (priceFilter === '70k_150k' && (p.price < 70000 || p.price > 150000)) return false;
+      if (priceFilter === 'above_150k' && p.price <= 150000) return false;
+
+      return true;
+    });
+
+    // Smart Sorting
+    result.sort((a, b) => {
+      switch (sortOrder) {
+        case 'stock_asc':
+          return a.stock - b.stock;
+        case 'stock_desc':
+          return b.stock - a.stock;
+        case 'price_asc':
+          return a.price - b.price;
+        case 'price_desc':
+          return b.price - a.price;
+        case 'name_asc':
+          return a.name.localeCompare(b.name, 'vi');
+        case 'newest':
+        default:
+          return b.id.localeCompare(a.id);
+      }
+    });
+
+    return result;
+  }, [products, selectedCat, search, stockFilter, statusFilter, priceFilter, sortOrder]);
+
+  const paginatedProducts = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredProducts.slice(start, start + pageSize);
+  }, [filteredProducts, currentPage, pageSize]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full">
       {/* Title & Add button */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
@@ -204,7 +292,7 @@ export default function AdminProductsPage() {
         {canManageProducts && (
           <button
             onClick={openAddModal}
-            className="px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5"
+            className="px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Thêm Sản Phẩm Mới</span>
@@ -212,20 +300,42 @@ export default function AdminProductsPage() {
         )}
       </div>
 
-      {/* Filter & Search Bar */}
+      {/* Smart Filters Bar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div className="relative max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên sản phẩm..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-          />
+        {/* Top Search & Reset button */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-lg">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm thông minh theo tên sản phẩm, mã SKU, mô tả..."
+              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {isFiltered && (
+            <button
+              onClick={resetFilters}
+              className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Xóa bộ lọc ({filteredProducts.length}/{products.length})</span>
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold">
+        {/* Category horizontal tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar">
           <button
             type="button"
             onClick={() => setSelectedCat('all')}
@@ -235,32 +345,120 @@ export default function AdminProductsPage() {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            Tất cả danh mục ({products.length})
+            Tất cả ({products.length})
           </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setSelectedCat(c.id)}
-              className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1 ${
-                selectedCat === c.id
-                  ? 'bg-orange-500 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+          {categories.map((c) => {
+            const countInCat = products.filter((p) => p.categoryId === c.id).length;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedCat(c.id)}
+                className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1 ${
+                  selectedCat === c.id
+                    ? 'bg-orange-500 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <span>{c.icon}</span>
+                <span>{c.name}</span>
+                <span className="opacity-75 text-[10px]">({countInCat})</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Smart Filter Selectors Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-xs">
+          {/* Stock filter */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Tồn kho
+            </label>
+            <select
+              value={stockFilter}
+              onChange={(e: any) => setStockFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
             >
-              <span>{c.icon}</span>
-              <span>{c.name}</span>
-            </button>
-          ))}
+              <option value="all">Tất cả tồn kho</option>
+              <option value="in_stock">Còn hàng dồi dào (&gt; 5)</option>
+              <option value="low_stock">Sắp hết hàng (1 - 5)</option>
+              <option value="out_of_stock">Đã hết hàng (0)</option>
+            </select>
+          </div>
+
+          {/* Business status filter */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Kinh doanh
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(e: any) => setStatusFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="available">Đang mở bán</option>
+              <option value="unavailable">Đang ẩn / Tạm hết</option>
+              <option value="featured">Sản phẩm nổi bật ⭐</option>
+            </select>
+          </div>
+
+          {/* Price range filter */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Mức giá
+            </label>
+            <select
+              value={priceFilter}
+              onChange={(e: any) => setPriceFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Tất cả mức giá</option>
+              <option value="under_30k">Dưới 30.000 đ</option>
+              <option value="30k_70k">30.000 đ - 70.000 đ</option>
+              <option value="70k_150k">70.000 đ - 150.000 đ</option>
+              <option value="above_150k">Trên 150.000 đ</option>
+            </select>
+          </div>
+
+          {/* Sort order */}
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Sắp xếp
+            </label>
+            <select
+              value={sortOrder}
+              onChange={(e: any) => setSortOrder(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="newest">Mới nhất</option>
+              <option value="stock_asc">Tồn kho: Thấp → Cao ⚠️</option>
+              <option value="stock_desc">Tồn kho: Cao → Thấp</option>
+              <option value="price_asc">Giá bán: Thấp → Cao</option>
+              <option value="price_desc">Giá bán: Cao → Thấp</option>
+              <option value="name_asc">Tên sản phẩm: A → Z</option>
+            </select>
+          </div>
         </div>
       </div>
 
       {/* Products Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden w-full">
         {loading ? (
           <div className="p-8 text-center text-xs text-slate-400">Đang tải sản phẩm...</div>
         ) : filteredProducts.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400">Không tìm thấy sản phẩm nào</div>
+          <div className="p-8 text-center text-xs text-slate-400 space-y-2">
+            <p>Không tìm thấy sản phẩm nào khớp với bộ lọc</p>
+            {isFiltered && (
+              <button
+                onClick={resetFilters}
+                className="text-xs font-bold text-orange-600 hover:underline"
+              >
+                Đặt lại bộ lọc
+              </button>
+            )}
+          </div>
         ) : (
           <div>
             {/* Desktop Table */}
@@ -278,7 +476,7 @@ export default function AdminProductsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredProducts.map((p) => {
+                  {paginatedProducts.map((p) => {
                     const cat = categories.find((c) => c.id === p.categoryId);
 
                     return (
@@ -358,7 +556,7 @@ export default function AdminProductsPage() {
 
             {/* Mobile Card View */}
             <div className="block sm:hidden divide-y divide-slate-100">
-              {filteredProducts.map((p) => {
+              {paginatedProducts.map((p) => {
                 const cat = categories.find((c) => c.id === p.categoryId);
                 return (
                   <div key={p.id} className="p-3.5 flex items-start gap-3">
@@ -405,6 +603,16 @@ export default function AdminProductsPage() {
                 );
               })}
             </div>
+
+            {/* Pagination */}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredProducts.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[20, 50, 100]}
+            />
           </div>
         )}
       </div>

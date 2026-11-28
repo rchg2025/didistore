@@ -1,15 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Users, Plus, ShieldCheck, Edit2, Lock, CheckCircle2, XCircle } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Users, Plus, ShieldCheck, Edit2, Lock, CheckCircle2, XCircle, Search, RotateCcw } from 'lucide-react';
 import { User, UserRole } from '@/lib/types';
 import { ROLE_LABELS } from '@/lib/permissions';
+import Pagination from '@/components/Pagination';
 
 export default function AdminStaffPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+
+  // Filters & Pagination
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(20);
 
   const [formUsername, setFormUsername] = useState('');
   const [formFullName, setFormFullName] = useState('');
@@ -132,8 +140,44 @@ export default function AdminStaffPage() {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, roleFilter, statusFilter]);
+
+  const isFiltered = search.trim() !== '' || roleFilter !== 'all' || statusFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearch('');
+    setRoleFilter('all');
+    setStatusFilter('all');
+    setCurrentPage(1);
+  };
+
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (statusFilter === 'active' && !u.active) return false;
+      if (statusFilter === 'locked' && u.active) return false;
+
+      if (search.trim()) {
+        const q = search.toLowerCase().trim();
+        const matchName = u.fullName.toLowerCase().includes(q);
+        const matchUser = u.username.toLowerCase().includes(q);
+        const matchEmail = u.email.toLowerCase().includes(q);
+        const matchPhone = u.phone?.toLowerCase().includes(q);
+        if (!matchName && !matchUser && !matchEmail && !matchPhone) return false;
+      }
+      return true;
+    });
+  }, [users, search, roleFilter, statusFilter]);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredUsers.slice(start, start + pageSize);
+  }, [filteredUsers, currentPage, pageSize]);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
@@ -149,15 +193,82 @@ export default function AdminStaffPage() {
 
         <button
           onClick={openAdd}
-          className="px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-1.5"
+          className="px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-1.5 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Thêm Nhân Viên Mới</span>
         </button>
       </div>
 
+      {/* Smart Filters Bar */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-lg">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm theo họ tên, username, email, số điện thoại..."
+              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {isFiltered && (
+            <button
+              onClick={resetFilters}
+              className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Xóa bộ lọc ({filteredUsers.length}/{users.length})</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Vai trò / Phân quyền
+            </label>
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Tất cả vai trò</option>
+              <option value="admin">Quản trị viên (Admin)</option>
+              <option value="manager">Quản lý kho & đơn (Manager)</option>
+              <option value="sales">Nhân viên bán hàng (Sales)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              Trạng thái tài khoản
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="active">Đang hoạt động</option>
+              <option value="locked">Đã bị khóa</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
       {/* Staff table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden w-full">
         {/* Desktop Table View */}
         <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -172,7 +283,7 @@ export default function AdminStaffPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {users.map((u) => {
+              {paginatedUsers.map((u) => {
                 const role = ROLE_LABELS[u.role];
                 return (
                   <tr key={u.id} className="hover:bg-slate-50/80 transition">
@@ -229,7 +340,7 @@ export default function AdminStaffPage() {
 
         {/* Mobile Cards View */}
         <div className="block sm:hidden divide-y divide-slate-100">
-          {users.map((u) => {
+          {paginatedUsers.map((u) => {
             const role = ROLE_LABELS[u.role];
             return (
               <div key={u.id} className="p-4 space-y-3">
@@ -287,6 +398,16 @@ export default function AdminStaffPage() {
             );
           })}
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredUsers.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          pageSizeOptions={[20, 50, 100]}
+        />
       </div>
 
       {/* Modal */}
