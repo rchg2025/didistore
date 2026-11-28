@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import VietQRModal from '@/components/VietQRModal';
+const VietQRModal = dynamic(() => import('@/components/VietQRModal'), { ssr: false });
 import { useCart } from '@/context/CartContext';
 import Image from 'next/image';
 import Link from 'next/link';

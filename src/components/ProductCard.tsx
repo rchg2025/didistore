@@ -9,9 +9,10 @@ import { useCart } from '@/context/CartContext';
 interface ProductCardProps {
   product: Product;
   onQuickView?: (product: Product) => void;
+  priority?: boolean;
 }
 
-export default function ProductCard({ product, onQuickView }: ProductCardProps) {
+export default function ProductCard({ product, onQuickView, priority = false }: ProductCardProps) {
   const { items, addToCart, updateQuantity } = useCart();
 
   const cartItem = items.find((i) => i.productId === product.id);
@@ -53,6 +54,7 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
           src={product.image}
           alt={product.name}
           fill
+          priority={priority}
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
         />

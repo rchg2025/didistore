@@ -24,7 +24,15 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  return NextResponse.json(products);
+  // Optimize caching: Public storefront requests cached on Edge CDN, private requests not cached
+  const headers: Record<string, string> = {};
+  if (!user) {
+    headers['Cache-Control'] = 'public, s-maxage=30, stale-while-revalidate=120';
+  } else {
+    headers['Cache-Control'] = 'private, no-cache, no-store';
+  }
+
+  return NextResponse.json(products, { headers });
 }
 
 export async function POST(req: NextRequest) {

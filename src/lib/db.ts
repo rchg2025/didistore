@@ -46,8 +46,18 @@ export function removeAccents(str: string): string {
     .trim();
 }
 
+// In-memory cache to optimize serverless function execution and eliminate redundant disk I/O
+let memoryDbCache: DatabaseSchema | null = null;
+let lastCacheTime = 0;
+const CACHE_TTL_MS = 5000; // 5 seconds cache in warm serverless instances
+
 // Ensure database file exists and is populated
 function initDb(): DatabaseSchema {
+  const now = Date.now();
+  if (memoryDbCache && now - lastCacheTime < CACHE_TTL_MS) {
+    return memoryDbCache;
+  }
+
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
@@ -119,6 +129,8 @@ function initDb(): DatabaseSchema {
     }
 
     fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
+    memoryDbCache = initialData;
+    lastCacheTime = Date.now();
     return initialData;
   }
 
@@ -140,6 +152,8 @@ function initDb(): DatabaseSchema {
       saveDb(parsed);
     }
 
+    memoryDbCache = parsed;
+    lastCacheTime = Date.now();
     return parsed;
   } catch (error) {
     console.error('Error reading db, reinitializing:', error);
@@ -153,11 +167,15 @@ function initDb(): DatabaseSchema {
       inventoryLogs: INITIAL_INVENTORY_LOGS,
     };
     fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
+    memoryDbCache = initialData;
+    lastCacheTime = Date.now();
     return initialData;
   }
 }
 
 function saveDb(data: DatabaseSchema): void {
+  memoryDbCache = data;
+  lastCacheTime = Date.now();
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }

@@ -5,7 +5,11 @@ import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 // GET settings is public (store info, VietQR payment bank info for guests)
 export async function GET() {
   const settings = db.getSettings();
-  return NextResponse.json(settings);
+  return NextResponse.json(settings, {
+    headers: {
+      'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600',
+    },
+  });
 }
 
 // PUT settings is restricted to ADMIN only

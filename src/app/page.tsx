@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
-import ProductModal from '@/components/ProductModal';
+const ProductModal = dynamic(() => import('@/components/ProductModal'), { ssr: false });
 import { Category, Product } from '@/lib/types';
 import { Search, ShoppingBag, ArrowRight, Store, Sparkles, X, Check } from 'lucide-react';
 import Link from 'next/link';
@@ -198,10 +199,11 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
-              {filteredProducts.map((product) => (
+              {filteredProducts.map((product, idx) => (
                 <ProductCard
                   key={product.id}
                   product={product}
+                  priority={idx < 4}
                   onQuickView={(p) => setQuickViewProduct(p)}
                 />
               ))}
