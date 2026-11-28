@@ -38,6 +38,43 @@ export default function HomePage() {
       }
     }
     fetchData();
+
+    // Handle initial category from URL (?cat=... or #cat-...)
+    const handleUrlCategory = () => {
+      if (typeof window === 'undefined') return;
+      const urlParams = new URLSearchParams(window.location.search);
+      const catParam = urlParams.get('cat') || urlParams.get('category');
+      const hash = window.location.hash.replace('#cat-', '').replace('#', '');
+      const targetSlug = catParam || hash;
+      if (targetSlug) {
+        setSelectedCategory(targetSlug);
+        setTimeout(() => {
+          const el = document.getElementById('menu-grid');
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      }
+    };
+
+    handleUrlCategory();
+
+    const handleCustomCategory = (e: any) => {
+      const slug = e.detail;
+      if (slug) {
+        setSelectedCategory(slug);
+        setTimeout(() => {
+          const el = document.getElementById('menu-grid');
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 50);
+      }
+    };
+
+    window.addEventListener('didi_select_category', handleCustomCategory);
+    window.addEventListener('hashchange', handleUrlCategory);
+
+    return () => {
+      window.removeEventListener('didi_select_category', handleCustomCategory);
+      window.removeEventListener('hashchange', handleUrlCategory);
+    };
   }, []);
 
   const formatPrice = (val: number) => {
@@ -46,10 +83,12 @@ export default function HomePage() {
 
   // Filter products
   const filteredProducts = products.filter((p) => {
+    const cleanCat = selectedCategory.replace(/^cat-/, '');
     const matchCategory =
       selectedCategory === 'all' ||
       p.categoryId === selectedCategory ||
-      categories.find((c) => c.slug === selectedCategory)?.id === p.categoryId;
+      p.categoryId === `cat-${cleanCat}` ||
+      categories.find((c) => c.slug === selectedCategory || c.id === selectedCategory || c.slug === cleanCat)?.id === p.categoryId;
 
     const matchSearch =
       searchQuery.trim() === '' ||
@@ -70,13 +109,13 @@ export default function HomePage() {
             <div className="space-y-1 text-center sm:text-left">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold text-white border border-white/20">
                 <Store className="w-3.5 h-3.5" />
-                <span>Bán Tại Quầy & Đặt Món Trực Tiếp Tại Chỗ</span>
+                <span>Bán Tại Quầy & Đặt Hàng Trực Tiếp</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                Menu Gọi Món DiDi Store
+                Menu Đặt Hàng DiDi Store
               </h1>
               <p className="text-xs text-orange-100 max-w-xl">
-                Chọn tượng tô màu, đất nặn sáng tạo, nước uống, nước hoa và đồ ăn vặt. Gửi đơn trực tiếp đến quầy thu ngân để nhận món nhanh chóng.
+                Chọn tượng tô màu, đất nặn sáng tạo, nước uống, nước hoa và đồ ăn vặt. Gửi đơn trực tiếp đến quầy thu ngân để nhận hàng nhanh chóng.
               </p>
             </div>
 
@@ -86,14 +125,14 @@ export default function HomePage() {
                 className="px-4 py-2.5 rounded-xl bg-white text-orange-600 hover:bg-orange-50 font-black text-xs shadow-md transition flex items-center gap-2 active:scale-95"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Xem đơn đặt ({totalItems} món)</span>
+                <span>Xem giỏ hàng ({totalItems} sản phẩm)</span>
               </Link>
             </div>
           </div>
         </div>
 
         {/* Sticky Category Tabs & Search Bar */}
-        <div className="sticky top-16 sm:top-18 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs py-3 px-4 sm:px-6 lg:px-8">
+        <div id="menu-grid" className="sticky top-16 sm:top-18 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs py-3 px-4 sm:px-6 lg:px-8">
           <div className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             {/* Category Pills */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-bold flex-1">
@@ -111,13 +150,14 @@ export default function HomePage() {
 
               {categories.map((c) => {
                 const count = products.filter((p) => p.categoryId === c.id).length;
+                const isSelected = selectedCategory === c.slug || selectedCategory === c.id || selectedCategory === `cat-${c.slug}`;
                 return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedCategory(c.slug)}
                     className={`px-3.5 py-2 rounded-xl transition whitespace-nowrap flex items-center gap-1.5 ${
-                      selectedCategory === c.slug
+                      isSelected
                         ? 'bg-orange-500 text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
@@ -137,7 +177,7 @@ export default function HomePage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm món nhanh..."
+                placeholder="Tìm sản phẩm nhanh..."
                 className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-100 border border-transparent rounded-xl focus:bg-white focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 text-slate-800"
               />
               {searchQuery && (
@@ -156,9 +196,9 @@ export default function HomePage() {
         <section className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 pt-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-              <span>Danh Sách Món</span>
+              <span>Danh Sách Sản Phẩm</span>
               <span className="text-xs font-bold text-orange-600 bg-orange-100 px-2.5 py-0.5 rounded-full">
-                {filteredProducts.length} món
+                {filteredProducts.length} sản phẩm
               </span>
             </h2>
 
@@ -185,8 +225,8 @@ export default function HomePage() {
           ) : filteredProducts.length === 0 ? (
             <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 max-w-md mx-auto space-y-3">
               <span className="text-3xl">🔍</span>
-              <h3 className="font-bold text-sm text-slate-900">Không tìm thấy món</h3>
-              <p className="text-xs text-slate-500">Thử tìm với từ khóa khác hoặc chọn nhóm món khác.</p>
+              <h3 className="font-bold text-sm text-slate-900">Không tìm thấy sản phẩm</h3>
+              <p className="text-xs text-slate-500">Thử tìm với từ khóa khác hoặc chọn danh mục khác.</p>
               <button
                 onClick={() => {
                   setSelectedCategory('all');
@@ -194,7 +234,7 @@ export default function HomePage() {
                 }}
                 className="px-4 py-2 bg-orange-500 text-white rounded-xl text-xs font-bold"
               >
-                Xem lại toàn bộ menu
+                Xem tất cả sản phẩm
               </button>
             </div>
           ) : (
@@ -224,13 +264,13 @@ export default function HomePage() {
                 {totalItems}
               </div>
               <div>
-                <p className="text-[11px] sm:text-xs font-semibold text-slate-300">Đã chọn {totalItems} món</p>
+                <p className="text-[11px] sm:text-xs font-semibold text-slate-300">Đã chọn {totalItems} sản phẩm</p>
                 <p className="text-sm sm:text-base font-black text-orange-400">{formatPrice(subtotal)}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-1 sm:gap-1.5 text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition shadow-sm shrink-0">
-              <span>Xem đơn & Đặt</span>
+              <span>Xem giỏ hàng & Đặt</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </Link>

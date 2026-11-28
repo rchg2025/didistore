@@ -29,7 +29,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-slate-400 text-[11px]">
-              {settings.slogan || 'Menu gọi món trực tiếp: Tượng tô màu • Đất nặn sáng tạo • Nước uống • Nước hoa • Đồ ăn vặt'}
+              {settings.slogan || 'Đặt hàng trực tiếp tại quầy: Tượng tô màu • Đất nặn sáng tạo • Nước uống • Nước hoa • Đồ ăn vặt'}
             </p>
           </div>
 
@@ -56,7 +56,7 @@ export default function Footer() {
         </div>
 
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-          <p>© {new Date().getFullYear()} {settings.storeName || 'DiDi Store'}. Menu đặt món tại chỗ không cần đăng nhập.</p>
+          <p>© {new Date().getFullYear()} {settings.storeName || 'DiDi Store'}. Đặt hàng tại chỗ nhanh chóng không cần đăng nhập.</p>
           <div className="flex items-center gap-4">
             <Link href="/order-tracking" className="hover:text-orange-400 transition">
               Theo dõi đơn hàng

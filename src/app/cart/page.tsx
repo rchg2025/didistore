@@ -46,7 +46,7 @@ export default function CartPage() {
     setErrorMsg('');
 
     if (items.length === 0) {
-      setErrorMsg('Bạn chưa chọn món nào!');
+      setErrorMsg('Bạn chưa chọn sản phẩm nào!');
       return;
     }
 
@@ -79,7 +79,7 @@ export default function CartPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Đặt món thất bại');
+        throw new Error(data.error || 'Đặt hàng thất bại');
       }
 
       setCreatedOrder(data.order);
@@ -104,12 +104,12 @@ export default function CartPage() {
         {/* Title */}
         <div className="mb-6">
           <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
-            <Link href="/" className="hover:text-orange-600">Menu món</Link>
+            <Link href="/" className="hover:text-orange-600">Trang chủ</Link>
             <span>/</span>
-            <span className="text-slate-800 font-semibold">Đơn đặt tại chỗ</span>
+            <span className="text-slate-800 font-semibold">Đơn đặt hàng</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-            <span>Chi Tiết Đơn Đặt Món</span>
+            <span>Chi Tiết Đơn Đặt Hàng</span>
             <span className="text-xs font-bold text-orange-700 bg-orange-100 px-2.5 py-0.5 rounded-full">
               Nhận tại quầy / bàn
             </span>
@@ -125,7 +125,7 @@ export default function CartPage() {
 
             <div className="space-y-1">
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full uppercase">
-                Đã gửi đơn thành công
+                Đã đặt hàng thành công
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 pt-1">
                 Đơn Của Bạn: <span className="text-orange-600 font-mono">#{createdOrder.code}</span>
@@ -140,9 +140,9 @@ export default function CartPage() {
 
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left space-y-2 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Số lượng món:</span>
+                <span>Số lượng sản phẩm:</span>
                 <span className="font-bold text-slate-900">
-                  {createdOrder.items.reduce((s: number, i: any) => s + i.quantity, 0)} món
+                  {createdOrder.items.reduce((s: number, i: any) => s + i.quantity, 0)} sản phẩm
                 </span>
               </div>
               <div className="flex justify-between text-slate-600">
@@ -189,7 +189,7 @@ export default function CartPage() {
                 href="/"
                 className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition text-center"
               >
-                Đặt Thêm Món
+                Đặt Thêm Sản Phẩm
               </Link>
             </div>
           </div>
@@ -200,16 +200,16 @@ export default function CartPage() {
               🛒
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-slate-900">Bạn chưa chọn món nào</h2>
+              <h2 className="text-base font-bold text-slate-900">Bạn chưa chọn sản phẩm nào</h2>
               <p className="text-xs text-slate-500">
-                Hãy quay lại menu và chọn những món tượng tô màu, đất nặn, nước uống hoặc đồ ăn vặt yêu thích nhé!
+                Hãy quay lại danh sách và chọn những sản phẩm tượng tô màu, đất nặn, nước uống hoặc đồ ăn vặt yêu thích nhé!
               </p>
             </div>
             <Link
               href="/"
               className="inline-flex items-center gap-2 py-2.5 px-5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95"
             >
-              <span>Xem Menu Món Ngay</span>
+              <span>Xem Danh Sách Sản Phẩm</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -222,7 +222,7 @@ export default function CartPage() {
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
                   <h2 className="font-bold text-sm text-slate-900 flex items-center gap-2">
                     <ShoppingBag className="w-4 h-4 text-orange-500" />
-                    <span>Món đã chọn ({totalItems} món)</span>
+                    <span>Sản phẩm đã chọn ({totalItems})</span>
                   </h2>
                   <button
                     onClick={clearCart}
@@ -294,7 +294,7 @@ export default function CartPage() {
 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                   <Link href="/" className="font-semibold text-orange-600 hover:underline">
-                    ← Chọn thêm món khác
+                    ← Chọn thêm sản phẩm khác
                   </Link>
                   <span className="font-bold text-slate-700">
                     Tạm tính: <strong className="text-orange-600 font-black text-sm">{formatPrice(subtotal)}</strong>
@@ -310,9 +310,9 @@ export default function CartPage() {
                 className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4"
               >
                 <div className="border-b border-slate-100 pb-2.5">
-                  <h2 className="font-black text-sm text-slate-900">Thông Tin Gọi Món</h2>
+                  <h2 className="font-black text-sm text-slate-900">Thông Tin Đặt Hàng</h2>
                   <p className="text-[11px] text-slate-500">
-                    Nhận món trực tiếp tại quầy hoặc tại chỗ ngồi
+                    Nhận hàng trực tiếp tại quầy hoặc nhận tại chỗ
                   </p>
                 </div>
 
@@ -327,7 +327,7 @@ export default function CartPage() {
                 <div className="space-y-3 text-xs">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Tên của bạn / Tên gọi nhận món <span className="text-slate-400 font-normal text-[11px]">(tùy chọn)</span>
+                      Tên của bạn / Tên người nhận <span className="text-slate-400 font-normal text-[11px]">(tùy chọn)</span>
                     </label>
                     <input
                       type="text"
@@ -353,7 +353,7 @@ export default function CartPage() {
 
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Ghi chú thêm cho món
+                      Ghi chú đơn hàng
                     </label>
                     <textarea
                       rows={2}
@@ -423,7 +423,7 @@ export default function CartPage() {
                 {/* Total */}
                 <div className="pt-2 border-t border-slate-100 space-y-1.5 text-xs">
                   <div className="flex justify-between text-slate-500">
-                    <span>Tổng tiền món:</span>
+                    <span>Tổng tiền hàng:</span>
                     <span className="font-semibold text-slate-800">{formatPrice(subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-sm font-black text-slate-900 pt-1 border-t border-dashed">
@@ -442,7 +442,7 @@ export default function CartPage() {
                     <span>Đang gửi đơn đến quầy...</span>
                   ) : (
                     <>
-                      <span>Gửi Đơn Đặt Món Ngay</span>
+                      <span>Gửi Đơn Đặt Hàng Ngay</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

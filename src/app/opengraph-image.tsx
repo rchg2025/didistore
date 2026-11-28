@@ -59,7 +59,7 @@ export default async function Image() {
                 textTransform: 'uppercase',
               }}
             >
-              ✨ Menu Gọi Món Trực Tiếp Tại Quầy & Tại Chỗ
+              ✨ Đặt Hàng Trực Tiếp Tại Quầy & Tại Chỗ
             </span>
           </div>
 

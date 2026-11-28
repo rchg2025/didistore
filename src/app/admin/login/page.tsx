@@ -283,7 +283,7 @@ export default function AdminLoginPage() {
             href="/"
             className="text-xs text-slate-400 hover:text-white transition inline-flex items-center gap-1"
           >
-            ← Quay lại menu gọi món tại quầy
+            ← Quay lại trang đặt hàng
           </Link>
         </div>
       </div>

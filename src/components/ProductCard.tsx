@@ -72,7 +72,7 @@ export default function ProductCard({ product, onQuickView, priority = false }: 
         {product.stock <= 0 && (
           <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-10">
             <span className="bg-red-600 text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-              Tạm hết món
+              Tạm hết hàng
             </span>
           </div>
         )}
@@ -85,7 +85,7 @@ export default function ProductCard({ product, onQuickView, priority = false }: 
             onQuickView && onQuickView(product);
           }}
           className="absolute bottom-2 right-2 p-1.5 sm:p-2 rounded-xl bg-white/90 text-slate-700 hover:text-orange-600 shadow-md backdrop-blur-sm opacity-90 sm:opacity-0 group-hover:opacity-100 transition duration-150 hover:scale-110 z-10"
-          title="Xem chi tiết món"
+          title="Xem chi tiết sản phẩm"
         >
           <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>

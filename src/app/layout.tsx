@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     'trà sữa',
     'nước hoa',
     'đồ ăn vặt',
-    'menu gọi món tại quầy',
+    'menu đặt hàng tại quầy',
     'didistore.rongcon.net',
   ],
   authors: [{ name: 'DiDi Store' }],
