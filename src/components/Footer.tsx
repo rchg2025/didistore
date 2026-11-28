@@ -10,7 +10,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-slate-900 text-slate-400 py-8 border-t border-slate-800 text-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-800">
           <div className="space-y-1.5 text-center md:text-left">
             <div className="flex items-center justify-center md:justify-start gap-2">

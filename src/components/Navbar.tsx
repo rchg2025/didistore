@@ -23,7 +23,7 @@ export default function Navbar() {
         <span>{settings.storeName || 'DiDi Store'}: {settings.slogan || 'Menu Đặt Món Trực Tiếp Tại Quầy & Tại Chỗ • Không Cần Tạo Tài Khoản'}</span>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
         <div className="flex items-center justify-between h-16 sm:h-18 gap-4">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">

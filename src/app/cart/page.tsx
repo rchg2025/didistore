@@ -100,7 +100,7 @@ export default function CartPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-10">
         {/* Title */}
         <div className="mb-6">
           <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
@@ -215,9 +215,9 @@ export default function CartPage() {
           </div>
         ) : (
           /* In-Store Order Layout */
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
             {/* Left: Items list */}
-            <div className="lg:col-span-7 space-y-3">
+            <div className="lg:col-span-7 xl:col-span-7 space-y-3">
               <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
                   <h2 className="font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -304,7 +304,7 @@ export default function CartPage() {
             </div>
 
             {/* Right: Order Submission Form */}
-            <div className="lg:col-span-5 space-y-3">
+            <div className="lg:col-span-5 xl:col-span-5 space-y-3 sticky top-24">
               <form
                 onSubmit={handleCheckout}
                 className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4"

@@ -66,7 +66,7 @@ export default function HomePage() {
       <main className="flex-1 pb-32 sm:pb-24">
         {/* Menu Header (Clean, In-Store Focus) */}
         <div className="bg-gradient-to-b from-orange-500 via-amber-500 to-orange-600 text-white py-6 sm:py-10 px-4 sm:px-6 lg:px-8 shadow-xs">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="space-y-1 text-center sm:text-left">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold text-white border border-white/20">
                 <Store className="w-3.5 h-3.5" />
@@ -94,7 +94,7 @@ export default function HomePage() {
 
         {/* Sticky Category Tabs & Search Bar */}
         <div className="sticky top-16 sm:top-18 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs py-3 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             {/* Category Pills */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-bold flex-1">
               <button
@@ -153,7 +153,7 @@ export default function HomePage() {
         </div>
 
         {/* Menu Grid */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <section className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 pt-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
               <span>Danh Sách Món</span>
@@ -173,7 +173,7 @@ export default function HomePage() {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 xl:gap-5">
               {[...Array(10)].map((_, i) => (
                 <div key={i} className="bg-white rounded-2xl p-3 border border-slate-200 animate-pulse space-y-2">
                   <div className="aspect-square bg-slate-200 rounded-xl"></div>
@@ -198,7 +198,7 @@ export default function HomePage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 xl:gap-5">
               {filteredProducts.map((product, idx) => (
                 <ProductCard
                   key={product.id}
