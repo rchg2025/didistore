@@ -18,6 +18,7 @@ import {
   X,
   CreditCard,
   ShieldCheck,
+  Boxes,
 } from 'lucide-react';
 import { User, UserRole } from '@/lib/types';
 import { hasPermission, ROLE_LABELS } from '@/lib/permissions';
@@ -53,6 +54,12 @@ const NAV_ITEMS: NavItem[] = [
     href: '/admin/products',
     icon: Store,
     requiredPermission: 'view_products',
+  },
+  {
+    title: 'Quản Lý Kho & Nhập Hàng',
+    href: '/admin/inventory',
+    icon: Boxes,
+    requiredPermission: 'view_inventory',
   },
   {
     title: 'Danh Mục Hàng Hóa',

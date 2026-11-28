@@ -86,6 +86,63 @@ export interface Order {
   updatedAt: string;
 }
 
+// --- INVENTORY MANAGEMENT TYPES ---
+export interface ReceiptItem {
+  productId: string;
+  productName: string;
+  productImage?: string;
+  unit: string;
+  quantity: number;
+  importPrice: number;
+  total: number;
+}
+
+export interface InventoryReceipt {
+  id: string;
+  code: string; // VD: PNK-20261128-001
+  supplier: string; // Tên nhà cung cấp / Nguồn nhập
+  supplierPhone?: string;
+  items: ReceiptItem[];
+  totalQuantity: number;
+  totalAmount: number;
+  paymentStatus: 'paid' | 'partial' | 'unpaid';
+  paidAmount?: number;
+  note?: string;
+  createdByName: string;
+  createdByRole?: UserRole;
+  createdAt: string;
+}
+
+export type InventoryLogType = 'import' | 'sale' | 'adjustment' | 'return';
+
+export interface InventoryLog {
+  id: string;
+  productId: string;
+  productName: string;
+  productImage?: string;
+  unit?: string;
+  type: InventoryLogType;
+  changeQty: number; // Dương (+): nhập/trả hàng, Âm (-): bán hàng/giảm do thất thoát
+  beforeStock: number;
+  afterStock: number;
+  referenceCode: string; // Mã phiếu nhập (PNK-...) hoặc mã đơn (DIDI-...) hoặc mã kiểm kê (KK-...)
+  note?: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface InventoryStats {
+  totalSkus: number;
+  totalStockUnits: number;
+  totalInventoryCost: number; // Tổng giá trị vốn tồn kho (costPrice * stock)
+  totalInventoryRetail: number; // Tổng giá trị bán lẻ dự kiến (price * stock)
+  outOfStockCount: number; // Hết hàng (stock === 0)
+  lowStockCount: number; // Sắp hết hàng (stock > 0 && stock <= 5)
+  wellStockedCount: number; // Dồi dào (stock > 5)
+  totalReceiptsCount: number;
+  totalReceiptsAmount: number;
+}
+
 export interface GoogleDriveConfig {
   clientEmail: string;
   privateKey: string;

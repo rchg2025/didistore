@@ -142,10 +142,10 @@ export default function AdminDashboardPage() {
               {stats.lowStockCount} món
             </div>
             <Link
-              href="/admin/products"
-              className="text-[11px] text-slate-400 hover:text-slate-600 font-medium"
+              href="/admin/inventory"
+              className="text-[11px] text-orange-600 hover:underline font-semibold"
             >
-              Tổng {stats.totalProducts} mặt hàng
+              Vào kho & lập phiếu nhập →
             </Link>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100">

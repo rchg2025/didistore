@@ -9,6 +9,8 @@ export type PermissionAction =
   | 'view_cost_price'     // View cost price and profit
   | 'manage_products'     // Add, edit, delete products
   | 'view_products'       // View products list & stock
+  | 'manage_inventory'    // Create goods receipt, stock adjustment
+  | 'view_inventory'      // View inventory list, history, and stats
   | 'manage_orders'       // Confirm, update status, cancel orders
   | 'create_pos_order'    // Sell at counter (POS)
   | 'print_invoice';      // Print receipts
@@ -23,6 +25,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'view_cost_price',
     'manage_products',
     'view_products',
+    'manage_inventory',
+    'view_inventory',
     'manage_orders',
     'create_pos_order',
     'print_invoice',
@@ -34,12 +38,15 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'view_cost_price',
     'manage_products',
     'view_products',
+    'manage_inventory',
+    'view_inventory',
     'manage_orders',
     'create_pos_order',
     'print_invoice',
   ],
   sales: [
     'view_products',
+    'view_inventory',
     'manage_orders',
     'create_pos_order',
     'print_invoice',

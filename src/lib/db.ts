@@ -1,12 +1,24 @@
 import fs from 'fs';
 import path from 'path';
-import { Category, DashboardStats, Order, Product, StoreSetting, User } from './types';
+import {
+  Category,
+  DashboardStats,
+  Order,
+  Product,
+  StoreSetting,
+  User,
+  InventoryReceipt,
+  InventoryLog,
+  InventoryStats,
+} from './types';
 import {
   INITIAL_CATEGORIES,
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
   INITIAL_SETTINGS,
   INITIAL_USERS,
+  INITIAL_RECEIPTS,
+  INITIAL_INVENTORY_LOGS,
 } from './seed-data';
 
 interface DatabaseSchema {
@@ -15,10 +27,24 @@ interface DatabaseSchema {
   products: Product[];
   orders: Order[];
   settings: StoreSetting;
+  inventoryReceipts?: InventoryReceipt[];
+  inventoryLogs?: InventoryLog[];
 }
 
 const DATA_DIR = process.env.VERCEL ? path.join('/tmp', 'didistore') : path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'store.json');
+
+// Accent normalization for Vietnamese smart search
+export function removeAccents(str: string): string {
+  if (!str) return '';
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+}
 
 // Ensure database file exists and is populated
 function initDb(): DatabaseSchema {
@@ -41,6 +67,8 @@ function initDb(): DatabaseSchema {
           products: INITIAL_PRODUCTS,
           orders: INITIAL_ORDERS,
           settings: INITIAL_SETTINGS,
+          inventoryReceipts: INITIAL_RECEIPTS,
+          inventoryLogs: INITIAL_INVENTORY_LOGS,
         };
       }
     } else if (fs.existsSync(exampleFile)) {
@@ -53,6 +81,8 @@ function initDb(): DatabaseSchema {
           products: INITIAL_PRODUCTS,
           orders: INITIAL_ORDERS,
           settings: INITIAL_SETTINGS,
+          inventoryReceipts: INITIAL_RECEIPTS,
+          inventoryLogs: INITIAL_INVENTORY_LOGS,
         };
       }
     } else {
@@ -62,7 +92,16 @@ function initDb(): DatabaseSchema {
         products: INITIAL_PRODUCTS,
         orders: INITIAL_ORDERS,
         settings: INITIAL_SETTINGS,
+        inventoryReceipts: INITIAL_RECEIPTS,
+        inventoryLogs: INITIAL_INVENTORY_LOGS,
       };
+    }
+
+    if (!Array.isArray(initialData.inventoryReceipts)) {
+      initialData.inventoryReceipts = INITIAL_RECEIPTS;
+    }
+    if (!Array.isArray(initialData.inventoryLogs)) {
+      initialData.inventoryLogs = INITIAL_INVENTORY_LOGS;
     }
 
     // Apply any environment variable overrides (e.g. on Vercel)
@@ -85,7 +124,23 @@ function initDb(): DatabaseSchema {
 
   try {
     const content = fs.readFileSync(DB_FILE, 'utf-8');
-    return JSON.parse(content) as DatabaseSchema;
+    const parsed = JSON.parse(content) as DatabaseSchema;
+    let needsSave = false;
+
+    if (!Array.isArray(parsed.inventoryReceipts)) {
+      parsed.inventoryReceipts = INITIAL_RECEIPTS;
+      needsSave = true;
+    }
+    if (!Array.isArray(parsed.inventoryLogs)) {
+      parsed.inventoryLogs = INITIAL_INVENTORY_LOGS;
+      needsSave = true;
+    }
+
+    if (needsSave) {
+      saveDb(parsed);
+    }
+
+    return parsed;
   } catch (error) {
     console.error('Error reading db, reinitializing:', error);
     const initialData: DatabaseSchema = {
@@ -94,6 +149,8 @@ function initDb(): DatabaseSchema {
       products: INITIAL_PRODUCTS,
       orders: INITIAL_ORDERS,
       settings: INITIAL_SETTINGS,
+      inventoryReceipts: INITIAL_RECEIPTS,
+      inventoryLogs: INITIAL_INVENTORY_LOGS,
     };
     fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
     return initialData;
@@ -328,11 +385,30 @@ export const db = {
       updatedAt: now,
     };
 
-    // Deduct stock for ordered products
+    // Deduct stock for ordered products & record inventory logs
+    if (!Array.isArray(d.inventoryLogs)) d.inventoryLogs = [];
+
     for (const item of newOrder.items) {
       const prod = d.products.find((p) => p.id === item.productId);
       if (prod) {
+        const beforeStock = prod.stock;
         prod.stock = Math.max(0, prod.stock - item.quantity);
+
+        d.inventoryLogs.unshift({
+          id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          productId: prod.id,
+          productName: prod.name,
+          productImage: prod.image,
+          unit: prod.unit,
+          type: 'sale',
+          changeQty: -item.quantity,
+          beforeStock,
+          afterStock: prod.stock,
+          referenceCode: newOrder.code,
+          note: `Bán hàng theo đơn ${newOrder.code} (${newOrder.channel === 'pos' ? 'Tại quầy POS' : 'Khách tự đặt trực tiếp'})`,
+          createdByName: newOrder.createdBy?.name || 'Khách hàng tự đặt',
+          createdAt: now,
+        });
       }
     }
 
@@ -451,5 +527,260 @@ export const db = {
       topSellingProducts,
       revenueByDays,
     };
+  },
+
+  // --- INVENTORY MANAGEMENT ---
+  getInventoryStats: (): InventoryStats => {
+    const d = initDb();
+    const products = d.products || [];
+    const receipts = d.inventoryReceipts || [];
+
+    const totalSkus = products.length;
+    const totalStockUnits = products.reduce((acc, p) => acc + (p.stock || 0), 0);
+    const totalInventoryCost = products.reduce((acc, p) => acc + (p.costPrice || 0) * (p.stock || 0), 0);
+    const totalInventoryRetail = products.reduce((acc, p) => acc + (p.price || 0) * (p.stock || 0), 0);
+
+    const outOfStockCount = products.filter((p) => (p.stock || 0) === 0).length;
+    const lowStockCount = products.filter((p) => (p.stock || 0) > 0 && (p.stock || 0) <= 5).length;
+    const wellStockedCount = products.filter((p) => (p.stock || 0) > 5).length;
+
+    const totalReceiptsCount = receipts.length;
+    const totalReceiptsAmount = receipts.reduce((acc, r) => acc + (r.totalAmount || 0), 0);
+
+    return {
+      totalSkus,
+      totalStockUnits,
+      totalInventoryCost,
+      totalInventoryRetail,
+      outOfStockCount,
+      lowStockCount,
+      wellStockedCount,
+      totalReceiptsCount,
+      totalReceiptsAmount,
+    };
+  },
+
+  getInventoryProducts: (params?: {
+    search?: string;
+    categoryId?: string;
+    stockStatus?: 'all' | 'out_of_stock' | 'low_stock' | 'well_stocked';
+  }) => {
+    const d = initDb();
+    let prods = [...(d.products || [])];
+
+    if (params?.categoryId && params.categoryId !== 'all') {
+      prods = prods.filter((p) => p.categoryId === params.categoryId);
+    }
+
+    if (params?.stockStatus && params.stockStatus !== 'all') {
+      if (params.stockStatus === 'out_of_stock') {
+        prods = prods.filter((p) => (p.stock || 0) === 0);
+      } else if (params.stockStatus === 'low_stock') {
+        prods = prods.filter((p) => (p.stock || 0) > 0 && (p.stock || 0) <= 5);
+      } else if (params.stockStatus === 'well_stocked') {
+        prods = prods.filter((p) => (p.stock || 0) > 5);
+      }
+    }
+
+    if (params?.search) {
+      const q = removeAccents(params.search);
+      prods = prods.filter((p) => {
+        const nameMatch = removeAccents(p.name).includes(q);
+        const descMatch = removeAccents(p.description || '').includes(q);
+        const idMatch = p.id.toLowerCase().includes(q);
+        const cat = d.categories.find((c) => c.id === p.categoryId);
+        const catMatch = cat ? removeAccents(cat.name).includes(q) : false;
+        return nameMatch || descMatch || idMatch || catMatch;
+      });
+    }
+
+    return prods.map((p) => {
+      let status: 'out_of_stock' | 'low_stock' | 'in_stock' = 'in_stock';
+      if ((p.stock || 0) === 0) status = 'out_of_stock';
+      else if ((p.stock || 0) <= 5) status = 'low_stock';
+
+      const cat = d.categories.find((c) => c.id === p.categoryId);
+
+      return {
+        ...p,
+        categoryName: cat?.name || 'Khác',
+        categoryIcon: cat?.icon || '📦',
+        stockStatus: status,
+        totalCostValue: (p.costPrice || 0) * (p.stock || 0),
+        totalRetailValue: (p.price || 0) * (p.stock || 0),
+      };
+    });
+  },
+
+  getInventoryReceipts: (params?: { search?: string; supplier?: string }): InventoryReceipt[] => {
+    const d = initDb();
+    let receipts = [...(d.inventoryReceipts || [])];
+
+    if (params?.supplier && params.supplier !== 'all') {
+      const s = removeAccents(params.supplier);
+      receipts = receipts.filter((r) => removeAccents(r.supplier).includes(s));
+    }
+
+    if (params?.search) {
+      const q = removeAccents(params.search);
+      receipts = receipts.filter((r) => {
+        const codeMatch = removeAccents(r.code).includes(q);
+        const supplierMatch = removeAccents(r.supplier).includes(q);
+        const noteMatch = removeAccents(r.note || '').includes(q);
+        const itemMatch = r.items.some((i) => removeAccents(i.productName).includes(q));
+        return codeMatch || supplierMatch || noteMatch || itemMatch;
+      });
+    }
+
+    return receipts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  },
+
+  getInventoryReceiptById: (id: string): InventoryReceipt | undefined => {
+    const d = initDb();
+    const clean = id.trim().toLowerCase();
+    return (d.inventoryReceipts || []).find(
+      (r) => r.id.toLowerCase() === clean || r.code.toLowerCase() === clean
+    );
+  },
+
+  createInventoryReceipt: (
+    data: Omit<InventoryReceipt, 'id' | 'code' | 'createdAt'> & { code?: string }
+  ): InventoryReceipt => {
+    const d = initDb();
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const countToday = (d.inventoryReceipts || []).length + 1;
+    const defaultCode = `PNK-${year}${month}${day}-${String(countToday).padStart(3, '0')}`;
+    const code = data.code || defaultCode;
+    const nowIso = now.toISOString();
+
+    if (!Array.isArray(d.inventoryReceipts)) d.inventoryReceipts = [];
+    if (!Array.isArray(d.inventoryLogs)) d.inventoryLogs = [];
+
+    const newReceipt: InventoryReceipt = {
+      ...data,
+      id: `rcp-${Date.now()}`,
+      code,
+      createdAt: nowIso,
+    };
+
+    // Update stock and cost price for each product, and record log
+    for (const item of newReceipt.items) {
+      const prod = d.products.find((p) => p.id === item.productId);
+      if (prod) {
+        const beforeStock = prod.stock || 0;
+        prod.stock = beforeStock + item.quantity;
+        if (item.importPrice > 0) {
+          prod.costPrice = item.importPrice;
+        }
+
+        d.inventoryLogs.unshift({
+          id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          productId: prod.id,
+          productName: prod.name,
+          productImage: prod.image,
+          unit: prod.unit,
+          type: 'import',
+          changeQty: item.quantity,
+          beforeStock,
+          afterStock: prod.stock,
+          referenceCode: code,
+          note: `Nhập kho từ ${newReceipt.supplier}${newReceipt.note ? ' - ' + newReceipt.note : ''}`,
+          createdByName: newReceipt.createdByName,
+          createdAt: nowIso,
+        });
+      }
+    }
+
+    d.inventoryReceipts.unshift(newReceipt);
+    saveDb(d);
+    return newReceipt;
+  },
+
+  adjustStock: (
+    productId: string,
+    newStock: number,
+    reason: string,
+    createdByName: string
+  ): { success: boolean; product?: Product; log?: InventoryLog } => {
+    const d = initDb();
+    const prod = d.products.find((p) => p.id === productId);
+    if (!prod) return { success: false };
+
+    const beforeStock = prod.stock || 0;
+    const targetStock = Math.max(0, newStock);
+    const changeQty = targetStock - beforeStock;
+    const nowIso = new Date().toISOString();
+
+    prod.stock = targetStock;
+
+    if (!Array.isArray(d.inventoryLogs)) d.inventoryLogs = [];
+    const dateStr = nowIso.slice(0, 10).replace(/-/g, '');
+    const logId = `log-${Date.now()}`;
+    const refCode = `KK-${dateStr}-${Math.random().toString(36).substring(2, 5).toUpperCase()}`;
+
+    const newLog: InventoryLog = {
+      id: logId,
+      productId: prod.id,
+      productName: prod.name,
+      productImage: prod.image,
+      unit: prod.unit,
+      type: 'adjustment',
+      changeQty,
+      beforeStock,
+      afterStock: targetStock,
+      referenceCode: refCode,
+      note: reason || 'Kiểm kê và điều chỉnh kho định kỳ',
+      createdByName,
+      createdAt: nowIso,
+    };
+
+    d.inventoryLogs.unshift(newLog);
+    saveDb(d);
+
+    return {
+      success: true,
+      product: prod,
+      log: newLog,
+    };
+  },
+
+  getInventoryLogs: (params?: {
+    search?: string;
+    type?: string;
+    productId?: string;
+    limit?: number;
+  }): InventoryLog[] => {
+    const d = initDb();
+    let logs = [...(d.inventoryLogs || [])];
+
+    if (params?.type && params.type !== 'all') {
+      logs = logs.filter((l) => l.type === params.type);
+    }
+
+    if (params?.productId && params.productId !== 'all') {
+      logs = logs.filter((l) => l.productId === params.productId);
+    }
+
+    if (params?.search) {
+      const q = removeAccents(params.search);
+      logs = logs.filter((l) => {
+        const prodMatch = removeAccents(l.productName).includes(q);
+        const refMatch = removeAccents(l.referenceCode).includes(q);
+        const noteMatch = removeAccents(l.note || '').includes(q);
+        const creatorMatch = removeAccents(l.createdByName).includes(q);
+        return prodMatch || refMatch || noteMatch || creatorMatch;
+      });
+    }
+
+    logs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    if (params?.limit && params.limit > 0) {
+      logs = logs.slice(0, params.limit);
+    }
+
+    return logs;
   },
 };
