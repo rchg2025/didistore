@@ -25,7 +25,30 @@ export async function GET(req: NextRequest) {
       );
     }
     const orders = await db.getOrders({ phone, code });
-    return NextResponse.json(orders);
+
+    // Optimal 304 Not Modified cache validation to minimize Vercel bandwidth & processing
+    const etagSource = orders
+      .map((o) => `${o.id}_${o.orderStatus}_${o.paymentStatus}_${o.updatedAt || o.createdAt}`)
+      .join('|');
+    const etag = `W/"${Buffer.from(etagSource).toString('base64')}"`;
+    const clientEtag = req.headers.get('if-none-match');
+
+    if (clientEtag && clientEtag === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          'Cache-Control': 'no-cache, must-revalidate',
+        },
+      });
+    }
+
+    return NextResponse.json(orders, {
+      headers: {
+        ETag: etag,
+        'Cache-Control': 'no-cache, must-revalidate',
+      },
+    });
   }
 
   // If authenticated staff/manager/admin:

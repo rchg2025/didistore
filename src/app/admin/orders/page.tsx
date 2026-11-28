@@ -96,6 +96,28 @@ function OrdersContent() {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
   };
 
+  const broadcastOrderUpdate = (updated: Order) => {
+    if (typeof window !== 'undefined') {
+      try {
+        const bc = new BroadcastChannel('didi_order_channel');
+        bc.postMessage({ type: 'order_status_updated', order: updated });
+        bc.close();
+      } catch {}
+      try {
+        localStorage.setItem(
+          'didi_last_order_update',
+          JSON.stringify({
+            id: updated.id,
+            code: updated.code,
+            orderStatus: updated.orderStatus,
+            paymentStatus: updated.paymentStatus,
+            time: Date.now(),
+          })
+        );
+      } catch {}
+    }
+  };
+
   const handleUpdateStatus = async (newStatus: OrderStatus) => {
     if (!selectedOrder) return;
     setUpdating(true);
@@ -109,6 +131,7 @@ function OrdersContent() {
         const updated = await res.json();
         setSelectedOrder(updated);
         setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+        broadcastOrderUpdate(updated);
       }
     } catch (e) {
       alert('Lỗi cập nhật trạng thái đơn');
@@ -130,6 +153,7 @@ function OrdersContent() {
         const updated = await res.json();
         setSelectedOrder(updated);
         setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+        broadcastOrderUpdate(updated);
       }
     } catch (e) {
       alert('Lỗi cập nhật trạng thái thanh toán');

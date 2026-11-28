@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -20,6 +20,7 @@ import {
   MapPin,
   Calendar,
   Bell,
+  RefreshCw,
 } from 'lucide-react';
 import Image from 'next/image';
 import { useSettings } from '@/context/SettingsContext';
@@ -40,46 +41,162 @@ function OrderTrackingContent() {
   const [inputQuery, setInputQuery] = useState(initialCode);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [searched, setSearched] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Selected order for VietQR modal
   const [qrOrder, setQrOrder] = useState<Order | null>(null);
 
-  const fetchOrders = async (query: string) => {
+  // ETag cache reference to support 304 Not Modified and save Vercel serverless resources
+  const lastEtagRef = useRef<string>('');
+  const activeQueryRef = useRef<string>(initialCode);
+
+  const fetchOrders = useCallback(async (query: string, isSilent = false) => {
     if (!query.trim()) return;
-    setLoading(true);
-    setErrorMsg('');
+    if (!isSilent) {
+      setLoading(true);
+      setErrorMsg('');
+    } else {
+      setIsRefreshing(true);
+    }
+
     try {
       const isPhone = /^[0-9+]+$/.test(query.trim());
       const url = isPhone
         ? `/api/orders?phone=${encodeURIComponent(query.trim())}`
         : `/api/orders?code=${encodeURIComponent(query.trim())}`;
 
-      const res = await fetch(url);
+      const headers: Record<string, string> = {};
+      if (isSilent && lastEtagRef.current) {
+        headers['If-None-Match'] = lastEtagRef.current;
+      }
+
+      const res = await fetch(url, { headers });
+
+      // 304 Not Modified: Order status hasn't changed, zero data transfer and zero re-renders!
+      if (res.status === 304) {
+        return;
+      }
+
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Lỗi tra cứu đơn hàng');
       }
+
+      const newEtag = res.headers.get('ETag');
+      if (newEtag) {
+        lastEtagRef.current = newEtag;
+      }
+
       setOrders(data);
       setSearched(true);
+      activeQueryRef.current = query.trim();
     } catch (err: any) {
-      setErrorMsg(err.message || 'Không tìm thấy đơn hàng');
-      setOrders([]);
-      setSearched(true);
+      if (!isSilent) {
+        setErrorMsg(err.message || 'Không tìm thấy đơn hàng');
+        setOrders([]);
+        setSearched(true);
+      }
     } finally {
-      setLoading(false);
+      if (!isSilent) setLoading(false);
+      setIsRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (initialCode) {
+      activeQueryRef.current = initialCode;
       fetchOrders(initialCode);
     }
-  }, [initialCode]);
+  }, [initialCode, fetchOrders]);
+
+  // Optimal real-time synchronization:
+  // 1. Instant cross-tab sync via BroadcastChannel (0 requests)
+  // 2. Instant cross-tab sync via localStorage storage event (0 requests)
+  // 3. Smart adaptive polling with visibility detection & 304 Not Modified (minimized Vercel load)
+  useEffect(() => {
+    // 1. Instant BroadcastChannel
+    let bc: BroadcastChannel | null = null;
+    try {
+      bc = new BroadcastChannel('didi_order_channel');
+      bc.onmessage = (event) => {
+        if (event.data?.type === 'order_status_updated' && event.data?.order) {
+          const updated = event.data.order;
+          setOrders((prev) =>
+            prev.map((o) => (o.id === updated.id || o.code.toLowerCase() === updated.code.toLowerCase() ? updated : o))
+          );
+        }
+      };
+    } catch {}
+
+    // 2. Instant localStorage event
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'didi_last_order_update' && e.newValue) {
+        try {
+          const info = JSON.parse(e.newValue);
+          setOrders((prev) =>
+            prev.map((o) =>
+              o.id === info.id || o.code.toLowerCase() === info.code.toLowerCase()
+                ? { ...o, orderStatus: info.orderStatus, paymentStatus: info.paymentStatus }
+                : o
+            )
+          );
+        } catch {}
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    // 3. Smart adaptive polling for separate devices
+    let timer: NodeJS.Timeout | null = null;
+
+    const allFinished =
+      orders.length > 0 &&
+      orders.every((o) => o.orderStatus === 'completed' || o.orderStatus === 'cancelled');
+
+    const schedulePoll = () => {
+      if (timer) clearInterval(timer);
+      // If order is completed or cancelled, stop polling completely to eliminate 100% idle load!
+      if (allFinished) return;
+
+      timer = setInterval(() => {
+        // Only query when user is currently viewing the page
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          const q = activeQueryRef.current;
+          if (q) {
+            fetchOrders(q, true);
+          }
+        }
+      }, 4000); // 4 seconds lightweight ETag check
+    };
+
+    if (!allFinished && activeQueryRef.current) {
+      schedulePoll();
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        const q = activeQueryRef.current;
+        if (q) fetchOrders(q, true);
+        if (!allFinished) schedulePoll();
+      } else {
+        if (timer) clearInterval(timer);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      if (bc) bc.close();
+      window.removeEventListener('storage', handleStorage);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (timer) clearInterval(timer);
+    };
+  }, [orders, fetchOrders]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    activeQueryRef.current = inputQuery.trim();
     fetchOrders(inputQuery);
   };
 
@@ -167,7 +284,7 @@ function OrderTrackingContent() {
                   {/* Card Header */}
                   <div className="bg-slate-900 text-white p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-black text-lg sm:text-xl font-mono text-orange-400">
                           #{order.code}
                         </span>
@@ -185,6 +302,13 @@ function OrderTrackingContent() {
                             : STATUS_STEPS.find((s) => s.status === order.orderStatus)?.label ||
                               order.orderStatus}
                         </span>
+
+                        {!isCancelled && order.orderStatus !== 'completed' && (
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-500/30">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>Đang cập nhật trực tiếp</span>
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-400 flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5" />
@@ -192,11 +316,23 @@ function OrderTrackingContent() {
                       </p>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-xs text-slate-400 block">Tổng tiền:</span>
-                      <span className="text-lg sm:text-xl font-black text-orange-400">
-                        {formatPrice(order.finalAmount)}
-                      </span>
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => fetchOrders(activeQueryRef.current || order.code, false)}
+                        className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition active:scale-95 text-xs flex items-center gap-1.5"
+                        title="Làm mới trạng thái đơn hàng"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-orange-400' : ''}`} />
+                        <span className="hidden sm:inline">Làm mới</span>
+                      </button>
+
+                      <div className="text-right">
+                        <span className="text-xs text-slate-400 block">Tổng tiền:</span>
+                        <span className="text-lg sm:text-xl font-black text-orange-400">
+                          {formatPrice(order.finalAmount)}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
