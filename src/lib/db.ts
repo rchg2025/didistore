@@ -17,7 +17,7 @@ interface DatabaseSchema {
   settings: StoreSetting;
 }
 
-const DATA_DIR = path.join(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL ? path.join('/tmp', 'didistore') : path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'store.json');
 
 // Ensure database file exists and is populated
@@ -27,13 +27,58 @@ function initDb(): DatabaseSchema {
   }
 
   if (!fs.existsSync(DB_FILE)) {
-    const initialData: DatabaseSchema = {
-      users: INITIAL_USERS,
-      categories: INITIAL_CATEGORIES,
-      products: INITIAL_PRODUCTS,
-      orders: INITIAL_ORDERS,
-      settings: INITIAL_SETTINGS,
-    };
+    let initialData: DatabaseSchema;
+    const exampleFile = path.join(process.cwd(), 'data', 'store.example.json');
+    const localStoreFile = path.join(process.cwd(), 'data', 'store.json');
+
+    if (fs.existsSync(localStoreFile)) {
+      try {
+        initialData = JSON.parse(fs.readFileSync(localStoreFile, 'utf-8'));
+      } catch {
+        initialData = {
+          users: INITIAL_USERS,
+          categories: INITIAL_CATEGORIES,
+          products: INITIAL_PRODUCTS,
+          orders: INITIAL_ORDERS,
+          settings: INITIAL_SETTINGS,
+        };
+      }
+    } else if (fs.existsSync(exampleFile)) {
+      try {
+        initialData = JSON.parse(fs.readFileSync(exampleFile, 'utf-8'));
+      } catch {
+        initialData = {
+          users: INITIAL_USERS,
+          categories: INITIAL_CATEGORIES,
+          products: INITIAL_PRODUCTS,
+          orders: INITIAL_ORDERS,
+          settings: INITIAL_SETTINGS,
+        };
+      }
+    } else {
+      initialData = {
+        users: INITIAL_USERS,
+        categories: INITIAL_CATEGORIES,
+        products: INITIAL_PRODUCTS,
+        orders: INITIAL_ORDERS,
+        settings: INITIAL_SETTINGS,
+      };
+    }
+
+    // Apply any environment variable overrides (e.g. on Vercel)
+    if (process.env.GOOGLE_DRIVE_PRIVATE_KEY && initialData.settings?.googleDrive) {
+      initialData.settings.googleDrive.privateKey = process.env.GOOGLE_DRIVE_PRIVATE_KEY;
+    }
+    if (process.env.GOOGLE_DRIVE_FOLDER_ID && initialData.settings?.googleDrive) {
+      initialData.settings.googleDrive.folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
+    }
+    if (process.env.GOOGLE_DRIVE_CLIENT_EMAIL && initialData.settings?.googleDrive) {
+      initialData.settings.googleDrive.clientEmail = process.env.GOOGLE_DRIVE_CLIENT_EMAIL;
+    }
+    if (process.env.SMTP_APP_PASSWORD && initialData.settings?.smtp) {
+      initialData.settings.smtp.appPassword = process.env.SMTP_APP_PASSWORD;
+    }
+
     fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
     return initialData;
   }

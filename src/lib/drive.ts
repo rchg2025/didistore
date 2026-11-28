@@ -198,7 +198,9 @@ export async function uploadFileToGoogleDrive(
   }
 
   // Fallback to local uploads if Drive is not configured or in case of network issue
-  const localDir = path.join(process.cwd(), 'public', 'uploads', year, month);
+  const localDir = process.env.VERCEL
+    ? path.join('/tmp', 'uploads', year, month)
+    : path.join(process.cwd(), 'public', 'uploads', year, month);
   if (!fs.existsSync(localDir)) {
     fs.mkdirSync(localDir, { recursive: true });
   }
