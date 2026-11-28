@@ -80,7 +80,8 @@ export default function AdminReportsPage() {
           Chi Tiết Doanh Thu Theo Từng Ngày (7 Ngày Qua)
         </h3>
 
-        <div className="overflow-x-auto">
+        {/* Desktop Table */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
               <tr>
@@ -103,6 +104,30 @@ export default function AdminReportsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Card List */}
+        <div className="block sm:hidden divide-y divide-slate-100 -mx-4">
+          {stats.revenueByDays.map((d, i) => (
+            <div key={i} className="p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-slate-900 text-xs">{d.date}</span>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                  {d.orders} đơn hàng
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-xl">
+                <div>
+                  <span className="text-slate-400 text-[10px] block">Doanh thu</span>
+                  <span className="font-black text-orange-600">{formatPrice(d.revenue)}</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-slate-400 text-[10px] block">Lợi nhuận gộp (~45%)</span>
+                  <span className="font-mono font-bold text-emerald-600">{formatPrice(Math.round(d.revenue * 0.45))}</span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

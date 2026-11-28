@@ -25,6 +25,7 @@ export default function PosPage() {
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [mobilePosTab, setMobilePosTab] = useState<'products' | 'cart'>('products');
 
   // POS Cart
   const [cart, setCart] = useState<OrderItem[]>([]);
@@ -197,10 +198,41 @@ export default function PosPage() {
         </button>
       </div>
 
+      {/* Mobile Pos Tab Switcher */}
+      <div className="lg:hidden flex rounded-2xl bg-slate-200/80 p-1 border border-slate-300">
+        <button
+          type="button"
+          onClick={() => setMobilePosTab('products')}
+          className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 ${
+            mobilePosTab === 'products'
+              ? 'bg-white text-slate-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <span>🍔 Chọn Món ({products.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePosTab('cart')}
+          className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 ${
+            mobilePosTab === 'cart'
+              ? 'bg-orange-500 text-white shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <span>🛒 Hóa Đơn</span>
+          {cart.length > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full bg-white text-orange-600 text-[10px] font-black">
+              {cart.reduce((s, i) => s + i.quantity, 0)}
+            </span>
+          )}
+        </button>
+      </div>
+
       {/* POS Screen: Left Product Grid, Right Cart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Products (7 Cols) */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className={`space-y-3 lg:col-span-7 ${mobilePosTab === 'products' ? 'block' : 'hidden lg:block'}`}>
           {/* Search & Category Pills */}
           <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
             <div className="relative">
@@ -281,10 +313,26 @@ export default function PosPage() {
               );
             })}
           </div>
+
+          {/* Mobile Bottom Quick Switch to Cart */}
+          {cart.length > 0 && (
+            <div className="lg:hidden sticky bottom-2 pt-2 z-20">
+              <button
+                type="button"
+                onClick={() => setMobilePosTab('cart')}
+                className="w-full py-3 px-4 bg-orange-600 hover:bg-orange-700 text-white rounded-2xl shadow-xl flex items-center justify-between font-bold text-xs"
+              >
+                <span>🛒 Hóa đơn: {cart.reduce((s, i) => s + i.quantity, 0)} món</span>
+                <span className="text-sm font-black text-amber-200">
+                  {formatPrice(Math.max(0, cart.reduce((s, i) => s + i.subtotal, 0) - discountAmount))} →
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right: Bill & Cashier (5 Cols) */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div className={`bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4 lg:col-span-5 ${mobilePosTab === 'cart' ? 'block' : 'hidden lg:block'}`}>
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
               <ShoppingCart className="w-4 h-4 text-orange-500" />

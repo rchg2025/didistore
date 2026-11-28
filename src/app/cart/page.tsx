@@ -265,19 +265,19 @@ export default function CartPage() {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                          className="w-5 h-5 rounded bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold"
+                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold shadow-xs active:scale-90 transition"
                         >
-                          <Minus className="w-3 h-3" />
+                          <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="w-5 text-center text-xs font-black text-slate-900">
+                        <span className="w-6 text-center text-xs sm:text-sm font-black text-slate-900">
                           {item.quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                          className="w-5 h-5 rounded bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold"
+                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold shadow-xs active:scale-90 transition"
                         >
-                          <Plus className="w-3 h-3" />
+                          <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
@@ -285,7 +285,7 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.productId)}
-                        className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg transition shrink-0"
+                        className="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition shrink-0 active:scale-90"
                         title="Xóa"
                       >
                         <Trash2 className="w-4 h-4" />

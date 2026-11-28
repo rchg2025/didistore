@@ -179,91 +179,167 @@ function OrdersContent() {
             <p>Không có đơn hàng nào trong trạng thái này</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
-                <tr>
-                  <th className="py-3 px-4">Mã đơn</th>
-                  <th className="py-3 px-4">Khách hàng</th>
-                  <th className="py-3 px-4">Kênh</th>
-                  <th className="py-3 px-4">Tổng tiền</th>
-                  <th className="py-3 px-4">Thanh toán</th>
-                  <th className="py-3 px-4">Trạng thái đơn</th>
-                  <th className="py-3 px-4">Thời gian</th>
-                  <th className="py-3 px-4 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3 px-4 font-mono font-black text-slate-900">
-                      #{ord.code}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-800">{ord.customerName}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">{ord.customerPhone}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          ord.channel === 'pos'
-                            ? 'bg-purple-100 text-purple-700'
-                            : 'bg-blue-100 text-blue-700'
-                        }`}
-                      >
-                        {ord.channel === 'pos' ? 'Tại quầy' : 'Online'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-black text-orange-600">
-                      {formatPrice(ord.finalAmount)}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex flex-col items-start gap-1">
+          <div>
+            {/* Desktop Table View */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                  <tr>
+                    <th className="py-3 px-4">Mã đơn</th>
+                    <th className="py-3 px-4">Khách hàng</th>
+                    <th className="py-3 px-4">Kênh</th>
+                    <th className="py-3 px-4">Tổng tiền</th>
+                    <th className="py-3 px-4">Thanh toán</th>
+                    <th className="py-3 px-4">Trạng thái đơn</th>
+                    <th className="py-3 px-4">Thời gian</th>
+                    <th className="py-3 px-4 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredOrders.map((ord) => (
+                    <tr key={ord.id} className="hover:bg-slate-50/80 transition">
+                      <td className="py-3 px-4 font-mono font-black text-slate-900">
+                        #{ord.code}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-800">{ord.customerName}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">{ord.customerPhone}</div>
+                      </td>
+                      <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            ord.paymentStatus === 'paid'
+                            ord.channel === 'pos'
+                              ? 'bg-purple-100 text-purple-700'
+                              : 'bg-blue-100 text-blue-700'
+                          }`}
+                        >
+                          {ord.channel === 'pos' ? 'Tại quầy' : 'Online'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-black text-orange-600">
+                        {formatPrice(ord.finalAmount)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-col items-start gap-1">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              ord.paymentStatus === 'paid'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {ord.paymentStatus === 'paid' ? 'Đã thu tiền' : 'Chưa thu'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {ord.paymentMethod === 'banking' ? 'VietQR' : 'COD'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            ord.orderStatus === 'completed'
                               ? 'bg-emerald-100 text-emerald-800'
+                              : ord.orderStatus === 'cancelled'
+                              ? 'bg-rose-100 text-rose-800'
+                              : ord.orderStatus === 'shipping'
+                              ? 'bg-blue-100 text-blue-800'
                               : 'bg-amber-100 text-amber-800'
                           }`}
                         >
-                          {ord.paymentStatus === 'paid' ? 'Đã thu tiền' : 'Chưa thu'}
+                          {STATUS_TABS.find((t) => t.key === ord.orderStatus)?.label || ord.orderStatus}
                         </span>
-                        <span className="text-[10px] text-slate-400">
-                          {ord.paymentMethod === 'banking' ? 'VietQR' : 'COD'}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
+                      </td>
+                      <td className="py-3 px-4 text-slate-400 text-[11px]">
+                        {new Date(ord.createdAt).toLocaleDateString('vi-VN')}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          onClick={() => setSelectedOrder(ord)}
+                          className="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs transition inline-flex items-center gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Chi tiết</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card View */}
+            <div className="block sm:hidden divide-y divide-slate-100">
+              {filteredOrders.map((ord) => (
+                <div
+                  key={ord.id}
+                  onClick={() => setSelectedOrder(ord)}
+                  className="p-4 space-y-2.5 active:bg-slate-50 transition cursor-pointer"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-black text-slate-900 text-sm">
+                      #{ord.code}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        ord.orderStatus === 'completed'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : ord.orderStatus === 'cancelled'
+                          ? 'bg-rose-100 text-rose-800'
+                          : ord.orderStatus === 'shipping'
+                          ? 'bg-blue-100 text-blue-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {STATUS_TABS.find((t) => t.key === ord.orderStatus)?.label || ord.orderStatus}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-bold text-slate-800">{ord.customerName}</span>
+                      <span className="text-slate-400 font-mono ml-1">({ord.customerPhone})</span>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        ord.channel === 'pos'
+                          ? 'bg-purple-100 text-purple-700'
+                          : 'bg-blue-100 text-blue-700'
+                      }`}
+                    >
+                      {ord.channel === 'pos' ? 'Tại quầy' : 'Online'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <div className="flex items-center gap-1.5">
                       <span
-                        className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          ord.orderStatus === 'completed'
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          ord.paymentStatus === 'paid'
                             ? 'bg-emerald-100 text-emerald-800'
-                            : ord.orderStatus === 'cancelled'
-                            ? 'bg-rose-100 text-rose-800'
-                            : ord.orderStatus === 'shipping'
-                            ? 'bg-blue-100 text-blue-800'
                             : 'bg-amber-100 text-amber-800'
                         }`}
                       >
-                        {STATUS_TABS.find((t) => t.key === ord.orderStatus)?.label || ord.orderStatus}
+                        {ord.paymentStatus === 'paid' ? 'Đã thu tiền' : 'Chưa thu'}
                       </span>
-                    </td>
-                    <td className="py-3 px-4 text-slate-400 text-[11px]">
-                      {new Date(ord.createdAt).toLocaleDateString('vi-VN')}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={() => setSelectedOrder(ord)}
-                        className="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs transition inline-flex items-center gap-1"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Chi tiết</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <span className="text-[10px] text-slate-400">
+                        {ord.paymentMethod === 'banking' ? 'VietQR' : 'COD'}
+                      </span>
+                    </div>
+                    <span className="font-black text-sm text-orange-600">
+                      {formatPrice(ord.finalAmount)}
+                    </span>
+                  </div>
+
+                  <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-50">
+                    <span>{new Date(ord.createdAt).toLocaleDateString('vi-VN')} {new Date(ord.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="text-orange-600 font-bold flex items-center gap-1">
+                      Xem chi tiết →
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

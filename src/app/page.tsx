@@ -62,7 +62,7 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
 
-      <main className="flex-1 pb-24">
+      <main className="flex-1 pb-32 sm:pb-24">
         {/* Menu Header (Clean, In-Store Focus) */}
         <div className="bg-gradient-to-b from-orange-500 via-amber-500 to-orange-600 text-white py-6 sm:py-10 px-4 sm:px-6 lg:px-8 shadow-xs">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -212,24 +212,24 @@ export default function HomePage() {
 
       {/* Floating Bottom Order Bar when customer has items */}
       {totalItems > 0 && (
-        <div className="fixed bottom-4 left-4 right-4 z-40 max-w-lg mx-auto animate-in slide-in-from-bottom duration-200">
+        <div className="fixed bottom-3 sm:bottom-4 left-3 right-3 sm:left-4 sm:right-4 z-40 max-w-lg mx-auto mb-[env(safe-area-inset-bottom)] animate-in slide-in-from-bottom duration-200">
           <Link
             href="/cart"
-            className="w-full bg-slate-900 text-white p-3.5 sm:p-4 rounded-2xl shadow-2xl flex items-center justify-between border border-slate-800 hover:bg-slate-800 transition active:scale-98"
+            className="w-full bg-slate-900 text-white p-3 sm:p-4 rounded-2xl shadow-2xl flex items-center justify-between border border-slate-800 hover:bg-slate-800 transition active:scale-98"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-500 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-orange-500 text-white flex items-center justify-center font-black text-xs sm:text-sm shrink-0 shadow-sm">
                 {totalItems}
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-300">Đã chọn {totalItems} món</p>
-                <p className="text-base font-black text-orange-400">{formatPrice(subtotal)}</p>
+                <p className="text-[11px] sm:text-xs font-semibold text-slate-300">Đã chọn {totalItems} món</p>
+                <p className="text-sm sm:text-base font-black text-orange-400">{formatPrice(subtotal)}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl transition shadow-sm">
-              <span>Xem đơn & Đặt món</span>
-              <ArrowRight className="w-4 h-4" />
+            <div className="flex items-center gap-1 sm:gap-1.5 text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition shadow-sm shrink-0">
+              <span>Xem đơn & Đặt</span>
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </Link>
         </div>

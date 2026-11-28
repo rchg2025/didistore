@@ -262,96 +262,149 @@ export default function AdminProductsPage() {
         ) : filteredProducts.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-400">Không tìm thấy sản phẩm nào</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
-                <tr>
-                  <th className="py-3 px-4">Sản phẩm</th>
-                  <th className="py-3 px-4">Danh mục</th>
-                  <th className="py-3 px-4">Giá bán</th>
-                  {canViewCostPrice && <th className="py-3 px-4">Giá vốn</th>}
-                  <th className="py-3 px-4">Tồn kho</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 px-4 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredProducts.map((p) => {
-                  const cat = categories.find((c) => c.id === p.categoryId);
+          <div>
+            {/* Desktop Table */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                  <tr>
+                    <th className="py-3 px-4">Sản phẩm</th>
+                    <th className="py-3 px-4">Danh mục</th>
+                    <th className="py-3 px-4">Giá bán</th>
+                    {canViewCostPrice && <th className="py-3 px-4">Giá vốn</th>}
+                    <th className="py-3 px-4">Tồn kho</th>
+                    <th className="py-3 px-4">Trạng thái</th>
+                    <th className="py-3 px-4 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredProducts.map((p) => {
+                    const cat = categories.find((c) => c.id === p.categoryId);
 
-                  return (
-                    <tr key={p.id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                            <Image src={p.image} alt={p.name} fill sizes="44px" className="object-cover" />
+                    return (
+                      <tr key={p.id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-3">
+                            <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
+                              <Image src={p.image} alt={p.name} fill sizes="44px" className="object-cover" />
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-900 line-clamp-1">{p.name}</div>
+                              <div className="text-[11px] text-slate-400 font-mono">ĐV: {p.unit}</div>
+                            </div>
                           </div>
-                          <div>
-                            <div className="font-bold text-slate-900 line-clamp-1">{p.name}</div>
-                            <div className="text-[11px] text-slate-400 font-mono">ĐV: {p.unit}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="font-medium text-slate-700">{cat?.name || p.categoryId}</span>
-                      </td>
-                      <td className="py-3 px-4 font-black text-orange-600">
-                        {formatPrice(p.price)}
-                      </td>
-                      {canViewCostPrice && (
-                        <td className="py-3 px-4 font-mono text-slate-500">
-                          {p.costPrice ? formatPrice(p.costPrice) : '-'}
                         </td>
-                      )}
-                      <td className="py-3 px-4">
-                        <span
-                          className={`font-black ${
-                            p.stock <= 5
-                              ? 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded'
-                              : 'text-slate-800'
-                          }`}
-                        >
-                          {p.stock} {p.unit}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            p.isAvailable && p.stock > 0
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-rose-100 text-rose-800'
-                          }`}
-                        >
-                          {p.isAvailable && p.stock > 0 ? 'Đang bán' : 'Tạm hết / Ẩn'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        {canManageProducts ? (
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => openEditModal(p)}
-                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-                              title="Chỉnh sửa sản phẩm"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteProduct(p.id, p.name)}
-                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
-                              title="Xóa sản phẩm"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-400">Chỉ xem</span>
+                        <td className="py-3 px-4">
+                          <span className="font-medium text-slate-700">{cat?.name || p.categoryId}</span>
+                        </td>
+                        <td className="py-3 px-4 font-black text-orange-600">
+                          {formatPrice(p.price)}
+                        </td>
+                        {canViewCostPrice && (
+                          <td className="py-3 px-4 font-mono text-slate-500">
+                            {p.costPrice ? formatPrice(p.costPrice) : '-'}
+                          </td>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`font-black ${
+                              p.stock <= 5
+                                ? 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded'
+                                : 'text-slate-800'
+                            }`}
+                          >
+                            {p.stock} {p.unit}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              p.isAvailable && p.stock > 0
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {p.isAvailable && p.stock > 0 ? 'Đang bán' : 'Tạm hết / Ẩn'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {canManageProducts ? (
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => openEditModal(p)}
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+                                title="Chỉnh sửa sản phẩm"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteProduct(p.id, p.name)}
+                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
+                                title="Xóa sản phẩm"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Chỉ xem</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card View */}
+            <div className="block sm:hidden divide-y divide-slate-100">
+              {filteredProducts.map((p) => {
+                const cat = categories.find((c) => c.id === p.categoryId);
+                return (
+                  <div key={p.id} className="p-3.5 flex items-start gap-3">
+                    <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
+                      <Image src={p.image} alt={p.name} fill sizes="56px" className="object-cover" />
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-bold text-slate-900 text-xs line-clamp-1">{p.name}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${
+                            p.stock <= 5
+                              ? 'bg-rose-100 text-rose-700'
+                              : 'bg-emerald-100 text-emerald-700'
+                          }`}
+                        >
+                          Tồn: {p.stock} {p.unit}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[11px] text-slate-400">{cat?.name}</span>
+                        <span className="font-black text-orange-600">{formatPrice(p.price)}</span>
+                      </div>
+
+                      {canManageProducts && (
+                        <div className="pt-1.5 flex items-center justify-end gap-2 border-t border-slate-50">
+                          <button
+                            onClick={() => openEditModal(p)}
+                            className="px-2.5 py-1 text-xs font-semibold text-blue-600 bg-blue-50 rounded-lg flex items-center gap-1"
+                          >
+                            <Edit2 className="w-3 h-3" /> Sửa
+                          </button>
+                          <button
+                            onClick={() => handleDeleteProduct(p.id, p.name)}
+                            className="px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50 rounded-lg flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3 h-3" /> Xóa
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

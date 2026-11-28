@@ -158,7 +158,8 @@ export default function AdminStaffPage() {
 
       {/* Staff table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Desktop Table View */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
               <tr>
@@ -224,6 +225,67 @@ export default function AdminStaffPage() {
               })}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Cards View */}
+        <div className="block sm:hidden divide-y divide-slate-100">
+          {users.map((u) => {
+            const role = ROLE_LABELS[u.role];
+            return (
+              <div key={u.id} className="p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center overflow-hidden shrink-0">
+                      {u.avatar ? (
+                        <img src={u.avatar} alt={u.fullName} className="w-full h-full object-cover" />
+                      ) : (
+                        u.fullName.charAt(0)
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 text-sm truncate">{u.fullName}</p>
+                      <p className="text-[11px] text-slate-400 font-mono truncate">{u.email}</p>
+                    </div>
+                  </div>
+                  <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shrink-0 ${role?.color}`}>
+                    {role?.label || u.role}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">
+                  <div>
+                    <span className="text-slate-400">Tài khoản: </span>
+                    <span className="font-mono font-bold text-slate-800">{u.username}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">SĐT: </span>
+                    <span className="font-mono text-slate-700">{u.phone || '-'}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    onClick={() => toggleUserActive(u)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                      u.active
+                        ? 'bg-emerald-100 text-emerald-800 hover:bg-rose-100 hover:text-rose-800'
+                        : 'bg-slate-200 text-slate-600 hover:bg-emerald-100 hover:text-emerald-800'
+                    }`}
+                  >
+                    {u.active ? '● Đang hoạt động' : '○ Đã khóa'}
+                  </button>
+
+                  <button
+                    onClick={() => openEdit(u)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Sửa quyền / Mật khẩu</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
