@@ -3,7 +3,7 @@ import { syncDatabaseToGoogleDrive } from '@/lib/drive';
 import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_settings');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });

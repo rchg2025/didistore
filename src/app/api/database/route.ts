@@ -4,13 +4,22 @@ import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 import { testPostgresConnection, isPostgresConfigured, getMaskedPostgresUrl } from '@/lib/postgres';
 
 export async function GET(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const auth = verifyPermission(user, 'manage_settings');
   if (!auth.allowed) {
     return NextResponse.json({ error: auth.error }, { status: 403 });
   }
 
-  const dbInfo = db.getDatabaseInfo();
+  const [dbInfo, products, categories, orders, users, receipts, logs] = await Promise.all([
+    db.getDatabaseInfo(),
+    db.getProducts({}),
+    db.getCategories(),
+    db.getOrders({}),
+    db.getUsers(),
+    db.getInventoryReceipts(),
+    db.getInventoryLogs(),
+  ]);
+
   let testRes = { success: false, message: 'Chưa kiểm tra' };
 
   if (isPostgresConfigured()) {
@@ -24,18 +33,18 @@ export async function GET(req: NextRequest) {
     storagePath: dbInfo.storagePath,
     connectionTest: testRes,
     stats: {
-      products: db.getProducts({}).length,
-      categories: db.getCategories().length,
-      orders: db.getOrders({}).length,
-      users: db.getUsers().length,
-      inventoryReceipts: db.getInventoryReceipts().length,
-      inventoryLogs: db.getInventoryLogs().length,
+      products: products.length,
+      categories: categories.length,
+      orders: orders.length,
+      users: users.length,
+      inventoryReceipts: receipts.length,
+      inventoryLogs: logs.length,
     },
   });
 }
 
 export async function POST(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const auth = verifyPermission(user, 'manage_settings');
   if (!auth.allowed) {
     return NextResponse.json({ error: auth.error }, { status: 403 });

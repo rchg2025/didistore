@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Dynamic category routes
   try {
-    const categories = db.getCategories();
+    const categories = await db.getCategories();
     const categoryRoutes: MetadataRoute.Sitemap = categories.map((cat) => ({
       url: `${baseUrl}/#cat-${cat.slug}`,
       lastModified,

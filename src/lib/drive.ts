@@ -18,8 +18,8 @@ export interface UploadResult {
 /**
  * Parses and normalizes Google Drive credentials
  */
-export function getDriveCredentials() {
-  const settings = db.getSettings();
+export async function getDriveCredentials() {
+  const settings = await db.getSettings();
   const driveConfig = settings.googleDrive;
   if (!driveConfig) return null;
 
@@ -51,9 +51,12 @@ export function getDriveCredentials() {
 /**
  * Returns authenticated Google Drive v3 client
  */
-export function getDriveClient(creds?: { clientEmail: string; privateKey: string }) {
-  const credentials = creds || getDriveCredentials();
-  if (!credentials) {
+export function getDriveClient(creds?: { clientEmail: string; privateKey: string } | null) {
+  const credentials = creds || {
+    clientEmail: db.getSettingsSync().googleDrive?.clientEmail || '',
+    privateKey: (db.getSettingsSync().googleDrive?.privateKey || '').replace(/\\n/g, '\n'),
+  };
+  if (!credentials.clientEmail || !credentials.privateKey) {
     throw new Error('Chưa cấu hình tài khoản Google Drive Service Account');
   }
 
@@ -127,7 +130,7 @@ export async function uploadFileToGoogleDrive(
   fileName: string,
   mimeType: string
 ): Promise<UploadResult> {
-  const creds = getDriveCredentials();
+  const creds = await getDriveCredentials();
   const now = new Date();
   const year = now.getFullYear().toString();
   const month = (now.getMonth() + 1).toString().padStart(2, '0');
@@ -238,19 +241,15 @@ export async function syncDatabaseToGoogleDrive(): Promise<{
     users: number;
   };
 }> {
-  const creds = getDriveCredentials();
-  const dbFile = path.join(process.cwd(), 'data', 'store.json');
-  let rawJson = '{}';
-  if (fs.existsSync(dbFile)) {
-    rawJson = fs.readFileSync(dbFile, 'utf-8');
-  }
+  const creds = await getDriveCredentials();
+  const dbData = await db.getDb();
+  const rawJson = JSON.stringify(dbData, null, 2);
 
-  const parsed = JSON.parse(rawJson);
   const totalRecords = {
-    products: parsed.products?.length || 0,
-    categories: parsed.categories?.length || 0,
-    orders: parsed.orders?.length || 0,
-    users: parsed.users?.length || 0,
+    products: dbData.products?.length || 0,
+    categories: dbData.categories?.length || 0,
+    orders: dbData.orders?.length || 0,
+    users: dbData.users?.length || 0,
   };
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');

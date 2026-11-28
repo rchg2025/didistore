@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get('code') || undefined;
   const status = searchParams.get('status') || undefined;
 
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
 
   // If public guest tracking:
   if (!user) {
@@ -21,12 +21,12 @@ export async function GET(req: NextRequest) {
         { status: 400 }
       );
     }
-    const orders = db.getOrders({ phone, code });
+    const orders = await db.getOrders({ phone, code });
     return NextResponse.json(orders);
   }
 
   // If authenticated staff/manager/admin:
-  const orders = db.getOrders({ status, phone, code });
+  const orders = await db.getOrders({ status, phone, code });
   return NextResponse.json(orders);
 }
 
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const user = getCurrentUserFromReq(req);
+    const user = await getCurrentUserFromReq(req);
 
     const customerName = body.customerName?.trim() || 'Khách lẻ';
     const customerPhone = body.customerPhone?.trim() || 'Tại quầy';
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
 
     // Verify stock availability
     for (const item of body.items) {
-      const prod = db.getProductById(item.productId);
+      const prod = await db.getProductById(item.productId);
       if (!prod) {
         return NextResponse.json(
           { error: `Sản phẩm ${item.productName || item.productId} không tồn tại` },
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const settings = db.getSettings();
+    const settings = await db.getSettings();
     const totalAmount = body.items.reduce(
       (sum: number, it: any) => sum + it.price * it.quantity,
       0
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
 
     const isPos = body.channel === 'pos';
 
-    const newOrder = db.createOrder({
+    const newOrder = await db.createOrder({
       customerName,
       customerPhone,
       customerAddress: body.customerAddress?.trim() || 'Dùng tại chỗ / Nhận tại quầy DiDi Store',

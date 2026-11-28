@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = db.getUserByEmailOrUsername(username);
+    const user = await db.getUserByEmailOrUsername(username);
 
     if (!user || user.password !== password) {
       return NextResponse.json(

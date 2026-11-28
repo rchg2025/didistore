@@ -49,7 +49,7 @@ export async function sendOtpEmail(
   otp: string,
   fullName: string
 ): Promise<{ success: boolean; message: string; simulated?: boolean; otpPreview?: string }> {
-  const settings = db.getSettings();
+  const settings = await db.getSettings();
   const smtp = settings.smtp;
 
   // If SMTP is not properly configured, provide a safe simulation for testing

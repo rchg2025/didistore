@@ -4,12 +4,12 @@ import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 
 // Stats for dashboard (Admin & Manager)
 export async function GET(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'view_dashboard');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
   }
 
-  const stats = db.getStats();
+  const stats = await db.getStats();
   return NextResponse.json(stats);
 }

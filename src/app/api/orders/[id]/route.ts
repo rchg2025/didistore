@@ -7,12 +7,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const order = db.getOrderByIdOrCode(id);
+  const order = await db.getOrderByIdOrCode(id);
   if (!order) {
     return NextResponse.json({ error: 'Không tìm thấy đơn hàng' }, { status: 404 });
   }
 
-  const settings = db.getSettings();
+  const settings = await db.getSettings();
   const qrText = encodeURIComponent(
     settings.qrContentTemplate.replace('{ORDER_CODE}', order.code)
   );
@@ -25,7 +25,7 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_orders');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
@@ -34,7 +34,7 @@ export async function PUT(
   const { id } = await params;
   try {
     const body = await req.json();
-    const updated = db.updateOrder(id, body);
+    const updated = await db.updateOrder(id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Không tìm thấy đơn hàng' }, { status: 404 });
     }

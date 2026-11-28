@@ -5,18 +5,18 @@ import { UserRole } from '@/lib/types';
 
 // Staff Management - ADMIN ONLY
 export async function GET(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_users');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
   }
 
-  const users = db.getUsers();
+  const users = await db.getUsers();
   return NextResponse.json(users);
 }
 
 export async function POST(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_users');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Thiếu thông tin bắt buộc' }, { status: 400 });
     }
 
-    const existing = db.getUserByEmailOrUsername(body.username) || db.getUserByEmailOrUsername(body.email);
+    const existing = (await db.getUserByEmailOrUsername(body.username)) || (await db.getUserByEmailOrUsername(body.email));
     if (existing) {
       return NextResponse.json({ error: 'Tên đăng nhập hoặc email đã tồn tại' }, { status: 400 });
     }
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Vai trò không hợp lệ (admin, manager, sales)' }, { status: 400 });
     }
 
-    const newUser = db.createUser({
+    const newUser = await db.createUser({
       username: body.username.trim(),
       email: body.email.trim(),
       fullName: body.fullName.trim(),
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_users');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
@@ -71,9 +71,9 @@ export async function PUT(req: NextRequest) {
 
     // Safety: prevent deactivating the main admin if only 1 admin left
     if (body.active === false || (body.role && body.role !== 'admin')) {
-      const targetUser = db.getUserById(body.id);
+      const targetUser = await db.getUserById(body.id);
       if (targetUser?.role === 'admin') {
-        const allUsers = db.getUsers();
+        const allUsers = await db.getUsers();
         const activeAdmins = allUsers.filter((u) => u.role === 'admin' && u.active);
         if (activeAdmins.length <= 1) {
           return NextResponse.json(
@@ -84,7 +84,7 @@ export async function PUT(req: NextRequest) {
       }
     }
 
-    const updated = db.updateUser(body.id, body);
+    const updated = await db.updateUser(body.id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Không tìm thấy nhân viên' }, { status: 404 });
     }

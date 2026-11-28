@@ -11,10 +11,10 @@ export async function GET(req: NextRequest) {
     : undefined;
   const onlyAvailable = searchParams.get('available') === 'true';
 
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const canSeeCost = user && verifyPermission(user, 'view_cost_price').allowed;
 
-  let products = db.getProducts({ categoryId, isFeatured, search, onlyAvailable });
+  let products = await db.getProducts({ categoryId, isFeatured, search, onlyAvailable });
 
   // Hide costPrice from public / non-privileged users
   if (!canSeeCost) {
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_products');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)+/g, '');
 
-    const newProd = db.createProduct({
+    const newProd = await db.createProduct({
       name: body.name,
       slug,
       categoryId: body.categoryId,

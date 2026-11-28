@@ -6,7 +6,7 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_categories');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
@@ -15,7 +15,7 @@ export async function PUT(
   const { id } = await params;
   try {
     const body = await req.json();
-    const updated = db.updateCategory(id, body);
+    const updated = await db.updateCategory(id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Không tìm thấy danh mục' }, { status: 404 });
     }
@@ -29,13 +29,13 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_categories');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
   }
 
   const { id } = await params;
-  db.deleteCategory(id);
+  await db.deleteCategory(id);
   return NextResponse.json({ success: true });
 }

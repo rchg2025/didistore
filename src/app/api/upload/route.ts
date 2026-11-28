@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadFileToGoogleDrive } from '@/lib/drive';
-import { getCurrentUserFromReq } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {

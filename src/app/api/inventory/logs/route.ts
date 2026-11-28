@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     const productId = searchParams.get('productId') || undefined;
     const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!, 10) : undefined;
 
-    const logs = db.getInventoryLogs({
+    const logs = await db.getInventoryLogs({
       search,
       type,
       productId,

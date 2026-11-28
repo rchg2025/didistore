@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get('search') || undefined;
     const supplier = searchParams.get('supplier') || undefined;
 
-    const receipts = db.getInventoryReceipts({ search, supplier });
+    const receipts = await db.getInventoryReceipts({ search, supplier });
     return NextResponse.json({ success: true, receipts });
   } catch (error: any) {
     console.error('Inventory receipts GET error:', error);
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    const receipt = db.createInventoryReceipt({
+    const receipt = await db.createInventoryReceipt({
       supplier: supplier.trim(),
       supplierPhone: supplierPhone?.trim() || '',
       items: formattedItems,

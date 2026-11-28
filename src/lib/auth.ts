@@ -34,7 +34,7 @@ export function parseSessionToken(token: string): {
   }
 }
 
-export function getCurrentUserFromReq(req: NextRequest): User | null {
+export async function getCurrentUserFromReq(req: NextRequest): Promise<User | null> {
   // Check cookie or Authorization header
   let token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) {
@@ -48,7 +48,7 @@ export function getCurrentUserFromReq(req: NextRequest): User | null {
   const session = parseSessionToken(token);
   if (!session) return null;
 
-  const user = db.getUserById(session.userId);
+  const user = await db.getUserById(session.userId);
   if (!user || !user.active) return null;
   return user;
 }

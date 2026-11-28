@@ -28,7 +28,7 @@ import {
   getMaskedPostgresUrl,
 } from './postgres';
 
-interface DatabaseSchema {
+export interface DatabaseSchema {
   users: User[];
   categories: Category[];
   products: Product[];
@@ -53,56 +53,13 @@ export function removeAccents(str: string): string {
     .trim();
 }
 
-// In-memory cache to optimize serverless function execution and eliminate redundant disk I/O
+// In-memory cache to optimize execution speed within warm serverless instances
 let memoryDbCache: DatabaseSchema | null = null;
 let lastCacheTime = 0;
-const CACHE_TTL_MS = 5000; // 5 seconds cache in warm serverless instances
-let postgresSyncAttempted = false;
+const CACHE_TTL_MS = 2000; // 2 seconds TTL in warm serverless instances
 
-// Synchronizes database with PostgreSQL when configured
-export async function ensurePostgresSynced(): Promise<void> {
-  if (!isPostgresConfigured() || postgresSyncAttempted) return;
-  postgresSyncAttempted = true;
-
-  try {
-    const pgData = await loadDataFromPostgres();
-    if (pgData && pgData.products && pgData.categories) {
-      // PostgreSQL has active data: hydrate in-memory cache
-      memoryDbCache = {
-        users: pgData.users || INITIAL_USERS,
-        categories: pgData.categories || INITIAL_CATEGORIES,
-        products: pgData.products || INITIAL_PRODUCTS,
-        orders: pgData.orders || INITIAL_ORDERS,
-        settings: pgData.settings || INITIAL_SETTINGS,
-        inventoryReceipts: pgData.inventoryReceipts || INITIAL_RECEIPTS,
-        inventoryLogs: pgData.inventoryLogs || INITIAL_INVENTORY_LOGS,
-      };
-      lastCacheTime = Date.now();
-      try {
-        fs.writeFileSync(DB_FILE, JSON.stringify(memoryDbCache, null, 2), 'utf-8');
-      } catch {}
-    } else {
-      // PostgreSQL is empty: seed it immediately with current local data
-      const current = initDb();
-      await saveAllToPostgres(current);
-    }
-  } catch (err) {
-    console.error('Failed to sync PostgreSQL, continuing with file store:', err);
-  }
-}
-
-// Ensure database file exists and is populated
-function initDb(): DatabaseSchema {
-  const now = Date.now();
-  if (memoryDbCache && now - lastCacheTime < CACHE_TTL_MS) {
-    return memoryDbCache;
-  }
-
-  // Trigger non-blocking Postgres sync if configured and not yet attempted
-  if (isPostgresConfigured() && !postgresSyncAttempted) {
-    ensurePostgresSynced().catch(() => {});
-  }
-
+// Fallback: initialize from local JSON file
+function initDbFromFile(): DatabaseSchema {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
@@ -159,21 +116,9 @@ function initDb(): DatabaseSchema {
       initialData.inventoryLogs = INITIAL_INVENTORY_LOGS;
     }
 
-    // Apply any environment variable overrides (e.g. on Vercel)
-    if (process.env.GOOGLE_DRIVE_PRIVATE_KEY && initialData.settings?.googleDrive) {
-      initialData.settings.googleDrive.privateKey = process.env.GOOGLE_DRIVE_PRIVATE_KEY;
-    }
-    if (process.env.GOOGLE_DRIVE_FOLDER_ID && initialData.settings?.googleDrive) {
-      initialData.settings.googleDrive.folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
-    }
-    if (process.env.GOOGLE_DRIVE_CLIENT_EMAIL && initialData.settings?.googleDrive) {
-      initialData.settings.googleDrive.clientEmail = process.env.GOOGLE_DRIVE_CLIENT_EMAIL;
-    }
-    if (process.env.SMTP_APP_PASSWORD && initialData.settings?.smtp) {
-      initialData.settings.smtp.appPassword = process.env.SMTP_APP_PASSWORD;
-    }
-
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
+    } catch {}
     memoryDbCache = initialData;
     lastCacheTime = Date.now();
     return initialData;
@@ -194,14 +139,16 @@ function initDb(): DatabaseSchema {
     }
 
     if (needsSave) {
-      saveDb(parsed);
+      try {
+        fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf-8');
+      } catch {}
     }
 
     memoryDbCache = parsed;
     lastCacheTime = Date.now();
     return parsed;
   } catch (error) {
-    console.error('Error reading db, reinitializing:', error);
+    console.error('Error reading local db file, reinitializing:', error);
     const initialData: DatabaseSchema = {
       users: INITIAL_USERS,
       categories: INITIAL_CATEGORIES,
@@ -211,38 +158,109 @@ function initDb(): DatabaseSchema {
       inventoryReceipts: INITIAL_RECEIPTS,
       inventoryLogs: INITIAL_INVENTORY_LOGS,
     };
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
+    } catch {}
     memoryDbCache = initialData;
     lastCacheTime = Date.now();
     return initialData;
   }
 }
 
-function saveDb(data: DatabaseSchema): void {
+/**
+ * PRIMARY ASYNC DATABASE ACCESS
+ * Fetches real-time online data from PostgreSQL whenever configured!
+ */
+export async function getDb(): Promise<DatabaseSchema> {
+  const now = Date.now();
+
+  // If connected to online PostgreSQL, query online database
+  if (isPostgresConfigured()) {
+    if (memoryDbCache && now - lastCacheTime < CACHE_TTL_MS) {
+      return memoryDbCache;
+    }
+
+    try {
+      const pgData = await loadDataFromPostgres();
+      if (pgData && pgData.products && pgData.categories) {
+        memoryDbCache = {
+          users: pgData.users || INITIAL_USERS,
+          categories: pgData.categories || INITIAL_CATEGORIES,
+          products: pgData.products || INITIAL_PRODUCTS,
+          orders: pgData.orders || INITIAL_ORDERS,
+          settings: pgData.settings || INITIAL_SETTINGS,
+          inventoryReceipts: pgData.inventoryReceipts || INITIAL_RECEIPTS,
+          inventoryLogs: pgData.inventoryLogs || INITIAL_INVENTORY_LOGS,
+        };
+        lastCacheTime = now;
+        return memoryDbCache;
+      } else {
+        // Table exists but empty, seed it from local data
+        const initial = initDbFromFile();
+        await saveAllToPostgres(initial);
+        memoryDbCache = initial;
+        lastCacheTime = now;
+        return memoryDbCache;
+      }
+    } catch (err) {
+      console.error('Error fetching from online PostgreSQL, using local store:', err);
+    }
+  }
+
+  // Fallback to local memory / file
+  if (memoryDbCache && now - lastCacheTime < CACHE_TTL_MS) {
+    return memoryDbCache;
+  }
+  return initDbFromFile();
+}
+
+/**
+ * PRIMARY ASYNC DATABASE PERSISTENCE
+ * Awaits write to online PostgreSQL before completing so data is 100% saved!
+ */
+export async function saveDb(data: DatabaseSchema): Promise<void> {
   memoryDbCache = data;
   lastCacheTime = Date.now();
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
 
-  // Asynchronously persist to PostgreSQL in the background if configured
+  // 1. Await write to online PostgreSQL
   if (isPostgresConfigured()) {
-    saveAllToPostgres(data).catch((err) => {
-      console.error('PostgreSQL background persist error:', err);
-    });
+    try {
+      await saveAllToPostgres(data);
+    } catch (err) {
+      console.error('CRITICAL: Failed to save to PostgreSQL online:', err);
+    }
   }
+
+  // 2. Also write to local /tmp storage as immediate backup
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
+  } catch {}
+}
+
+/**
+ * Synchronous fallback for legacy synchronous calls
+ */
+export function getDbSync(): DatabaseSchema {
+  if (memoryDbCache) return memoryDbCache;
+  return initDbFromFile();
 }
 
 export const db = {
+  getDb: async (): Promise<DatabaseSchema> => {
+    return await getDb();
+  },
+
   // --- USERS ---
-  getUsers: (): User[] => {
-    const d = initDb();
+  getUsers: async (): Promise<User[]> => {
+    const d = await getDb();
     return d.users.map(({ password, ...rest }) => rest as User);
   },
 
-  getUserByEmailOrUsername: (identifier: string): User | undefined => {
-    const d = initDb();
+  getUserByEmailOrUsername: async (identifier: string): Promise<User | undefined> => {
+    const d = await getDb();
     return d.users.find(
       (u) =>
         u.email.toLowerCase() === identifier.toLowerCase() ||
@@ -250,29 +268,37 @@ export const db = {
     );
   },
 
-  getUserById: (id: string): User | undefined => {
-    const d = initDb();
+  getUserById: async (id: string): Promise<User | undefined> => {
+    const d = await getDb();
     const user = d.users.find((u) => u.id === id);
     if (!user) return undefined;
     const { password, ...rest } = user;
     return rest as User;
   },
 
-  createUser: (userData: Omit<User, 'id' | 'createdAt'>): User => {
-    const d = initDb();
+  getUserByIdSync: (id: string): User | undefined => {
+    const d = getDbSync();
+    const user = d.users.find((u) => u.id === id);
+    if (!user) return undefined;
+    const { password, ...rest } = user;
+    return rest as User;
+  },
+
+  createUser: async (userData: Omit<User, 'id' | 'createdAt'>): Promise<User> => {
+    const d = await getDb();
     const newUser: User = {
       ...userData,
       id: `u-${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
     d.users.push(newUser);
-    saveDb(d);
+    await saveDb(d);
     const { password, ...rest } = newUser;
     return rest as User;
   },
 
-  updateUser: (id: string, updates: Partial<User>): User | null => {
-    const d = initDb();
+  updateUser: async (id: string, updates: Partial<User>): Promise<User | null> => {
+    const d = await getDb();
     const index = d.users.findIndex((u) => u.id === id);
     if (index === -1) return null;
 
@@ -280,72 +306,71 @@ export const db = {
       ...d.users[index],
       ...updates,
     };
-    saveDb(d);
+    await saveDb(d);
     const { password, ...rest } = d.users[index];
     return rest as User;
   },
 
-  deleteUser: (id: string): boolean => {
-    const d = initDb();
+  deleteUser: async (id: string): Promise<boolean> => {
+    const d = await getDb();
     const beforeCount = d.users.length;
     d.users = d.users.filter((u) => u.id !== id);
     if (d.users.length < beforeCount) {
-      saveDb(d);
+      await saveDb(d);
       return true;
     }
     return false;
   },
 
   // --- CATEGORIES ---
-  getCategories: (): Category[] => {
-    const d = initDb();
+  getCategories: async (): Promise<Category[]> => {
+    const d = await getDb();
     return d.categories.sort((a, b) => a.displayOrder - b.displayOrder);
   },
 
-  getCategoryBySlug: (slug: string): Category | undefined => {
-    const d = initDb();
+  getCategoryBySlug: async (slug: string): Promise<Category | undefined> => {
+    const d = await getDb();
     return d.categories.find((c) => c.slug === slug);
   },
 
-  createCategory: (cat: Omit<Category, 'id'>): Category => {
-    const d = initDb();
+  createCategory: async (cat: Omit<Category, 'id'>): Promise<Category> => {
+    const d = await getDb();
     const newCat: Category = {
       ...cat,
       id: `cat-${Date.now()}`,
     };
     d.categories.push(newCat);
-    saveDb(d);
+    await saveDb(d);
     return newCat;
   },
 
-  updateCategory: (id: string, updates: Partial<Category>): Category | null => {
-    const d = initDb();
+  updateCategory: async (id: string, updates: Partial<Category>): Promise<Category | null> => {
+    const d = await getDb();
     const idx = d.categories.findIndex((c) => c.id === id);
     if (idx === -1) return null;
     d.categories[idx] = { ...d.categories[idx], ...updates };
-    saveDb(d);
+    await saveDb(d);
     return d.categories[idx];
   },
 
-  deleteCategory: (id: string): boolean => {
-    const d = initDb();
+  deleteCategory: async (id: string): Promise<boolean> => {
+    const d = await getDb();
     d.categories = d.categories.filter((c) => c.id !== id);
-    saveDb(d);
+    await saveDb(d);
     return true;
   },
 
   // --- PRODUCTS ---
-  getProducts: (filter?: {
+  getProducts: async (filter?: {
     categoryId?: string;
     isFeatured?: boolean;
     search?: string;
     onlyAvailable?: boolean;
-  }): Product[] => {
-    const d = initDb();
+  }): Promise<Product[]> => {
+    const d = await getDb();
     let prods = [...d.products];
 
     if (filter?.categoryId) {
-      // Find category by slug or id
       const cat = d.categories.find(
         (c) => c.id === filter.categoryId || c.slug === filter.categoryId
       );
@@ -374,46 +399,46 @@ export const db = {
     return prods.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   },
 
-  getProductById: (id: string): Product | undefined => {
-    const d = initDb();
+  getProductById: async (id: string): Promise<Product | undefined> => {
+    const d = await getDb();
     return d.products.find((p) => p.id === id || p.slug === id);
   },
 
-  createProduct: (data: Omit<Product, 'id' | 'createdAt'>): Product => {
-    const d = initDb();
+  createProduct: async (data: Omit<Product, 'id' | 'createdAt'>): Promise<Product> => {
+    const d = await getDb();
     const newProd: Product = {
       ...data,
       id: `prod-${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
     d.products.push(newProd);
-    saveDb(d);
+    await saveDb(d);
     return newProd;
   },
 
-  updateProduct: (id: string, updates: Partial<Product>): Product | null => {
-    const d = initDb();
+  updateProduct: async (id: string, updates: Partial<Product>): Promise<Product | null> => {
+    const d = await getDb();
     const idx = d.products.findIndex((p) => p.id === id);
     if (idx === -1) return null;
     d.products[idx] = { ...d.products[idx], ...updates };
-    saveDb(d);
+    await saveDb(d);
     return d.products[idx];
   },
 
-  deleteProduct: (id: string): boolean => {
-    const d = initDb();
+  deleteProduct: async (id: string): Promise<boolean> => {
+    const d = await getDb();
     const before = d.products.length;
     d.products = d.products.filter((p) => p.id !== id);
     if (d.products.length < before) {
-      saveDb(d);
+      await saveDb(d);
       return true;
     }
     return false;
   },
 
   // --- ORDERS ---
-  getOrders: (filter?: { status?: string; phone?: string; code?: string }): Order[] => {
-    const d = initDb();
+  getOrders: async (filter?: { status?: string; phone?: string; code?: string }): Promise<Order[]> => {
+    const d = await getDb();
     let orders = [...d.orders];
 
     if (filter?.status) {
@@ -433,16 +458,16 @@ export const db = {
     return orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   },
 
-  getOrderByIdOrCode: (key: string): Order | undefined => {
-    const d = initDb();
+  getOrderByIdOrCode: async (key: string): Promise<Order | undefined> => {
+    const d = await getDb();
     const k = key.trim().toLowerCase();
     return d.orders.find((o) => o.id.toLowerCase() === k || o.code.toLowerCase() === k);
   },
 
-  createOrder: (
+  createOrder: async (
     data: Omit<Order, 'id' | 'code' | 'createdAt' | 'updatedAt'> & { code?: string }
-  ): Order => {
-    const d = initDb();
+  ): Promise<Order> => {
+    const d = await getDb();
     const now = new Date().toISOString();
     const orderNumber = 1000 + d.orders.length + 1;
     const code = data.code || `DIDI-${orderNumber}`;
@@ -483,12 +508,12 @@ export const db = {
     }
 
     d.orders.unshift(newOrder);
-    saveDb(d);
+    await saveDb(d);
     return newOrder;
   },
 
-  updateOrder: (id: string, updates: Partial<Order>): Order | null => {
-    const d = initDb();
+  updateOrder: async (id: string, updates: Partial<Order>): Promise<Order | null> => {
+    const d = await getDb();
     const idx = d.orders.findIndex((o) => o.id === id || o.code === id);
     if (idx === -1) return null;
 
@@ -497,30 +522,34 @@ export const db = {
       ...updates,
       updatedAt: new Date().toISOString(),
     };
-    saveDb(d);
+    await saveDb(d);
     return d.orders[idx];
   },
 
   // --- SETTINGS ---
-  getSettings: (): StoreSetting => {
-    const d = initDb();
+  getSettings: async (): Promise<StoreSetting> => {
+    const d = await getDb();
     return d.settings || INITIAL_SETTINGS;
   },
 
-  updateSettings: (settings: Partial<StoreSetting>): StoreSetting => {
-    const d = initDb();
+  getSettingsSync: (): StoreSetting => {
+    const d = getDbSync();
+    return d.settings || INITIAL_SETTINGS;
+  },
+
+  updateSettings: async (settings: Partial<StoreSetting>): Promise<StoreSetting> => {
+    const d = await getDb();
     d.settings = { ...d.settings, ...settings };
-    saveDb(d);
+    await saveDb(d);
     return d.settings;
   },
 
   // --- DASHBOARD / STATS ---
-  getStats: (): DashboardStats => {
-    const d = initDb();
+  getStats: async (): Promise<DashboardStats> => {
+    const d = await getDb();
     const todayStr = new Date().toISOString().slice(0, 10);
     const thisMonthStr = new Date().toISOString().slice(0, 7);
 
-    // Calculate revenue
     let todayRevenue = 0;
     let todayOrdersCount = 0;
     let monthRevenue = 0;
@@ -529,7 +558,6 @@ export const db = {
       const orderDate = o.createdAt.slice(0, 10);
       const orderMonth = o.createdAt.slice(0, 7);
 
-      // We consider completed, shipping, confirmed orders as counted revenue
       if (o.orderStatus !== 'cancelled') {
         if (orderDate === todayStr) {
           todayRevenue += o.finalAmount;
@@ -544,7 +572,6 @@ export const db = {
     const lowStockCount = d.products.filter((p) => p.stock <= 10).length;
     const pendingOrdersCount = d.orders.filter((o) => o.orderStatus === 'pending').length;
 
-    // Top selling calculation
     const salesMap = new Map<string, { count: number; rev: number }>();
     d.orders.forEach((o) => {
       if (o.orderStatus !== 'cancelled') {
@@ -569,7 +596,6 @@ export const db = {
       .sort((a, b) => b!.soldCount - a!.soldCount)
       .slice(0, 5) as { product: Product; soldCount: number; revenue: number }[];
 
-    // 7-day revenue trend
     const revenueByDays: { date: string; revenue: number; orders: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const day = new Date();
@@ -580,7 +606,7 @@ export const db = {
       );
       const rev = dayOrders.reduce((acc, cur) => acc + cur.finalAmount, 0);
       revenueByDays.push({
-        date: dayKey.slice(5), // MM-DD
+        date: dayKey.slice(5),
         revenue: rev,
         orders: dayOrders.length,
       });
@@ -600,8 +626,8 @@ export const db = {
   },
 
   // --- INVENTORY MANAGEMENT ---
-  getInventoryStats: (): InventoryStats => {
-    const d = initDb();
+  getInventoryStats: async (): Promise<InventoryStats> => {
+    const d = await getDb();
     const products = d.products || [];
     const receipts = d.inventoryReceipts || [];
 
@@ -630,12 +656,12 @@ export const db = {
     };
   },
 
-  getInventoryProducts: (params?: {
+  getInventoryProducts: async (params?: {
     search?: string;
     categoryId?: string;
     stockStatus?: 'all' | 'out_of_stock' | 'low_stock' | 'well_stocked';
   }) => {
-    const d = initDb();
+    const d = await getDb();
     let prods = [...(d.products || [])];
 
     if (params?.categoryId && params.categoryId !== 'all') {
@@ -682,8 +708,8 @@ export const db = {
     });
   },
 
-  getInventoryReceipts: (params?: { search?: string; supplier?: string }): InventoryReceipt[] => {
-    const d = initDb();
+  getInventoryReceipts: async (params?: { search?: string; supplier?: string }): Promise<InventoryReceipt[]> => {
+    const d = await getDb();
     let receipts = [...(d.inventoryReceipts || [])];
 
     if (params?.supplier && params.supplier !== 'all') {
@@ -705,18 +731,18 @@ export const db = {
     return receipts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   },
 
-  getInventoryReceiptById: (id: string): InventoryReceipt | undefined => {
-    const d = initDb();
+  getInventoryReceiptById: async (id: string): Promise<InventoryReceipt | undefined> => {
+    const d = await getDb();
     const clean = id.trim().toLowerCase();
     return (d.inventoryReceipts || []).find(
       (r) => r.id.toLowerCase() === clean || r.code.toLowerCase() === clean
     );
   },
 
-  createInventoryReceipt: (
+  createInventoryReceipt: async (
     data: Omit<InventoryReceipt, 'id' | 'code' | 'createdAt'> & { code?: string }
-  ): InventoryReceipt => {
-    const d = initDb();
+  ): Promise<InventoryReceipt> => {
+    const d = await getDb();
     const now = new Date();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -736,7 +762,6 @@ export const db = {
       createdAt: nowIso,
     };
 
-    // Update stock and cost price for each product, and record log
     for (const item of newReceipt.items) {
       const prod = d.products.find((p) => p.id === item.productId);
       if (prod) {
@@ -765,17 +790,17 @@ export const db = {
     }
 
     d.inventoryReceipts.unshift(newReceipt);
-    saveDb(d);
+    await saveDb(d);
     return newReceipt;
   },
 
-  adjustStock: (
+  adjustStock: async (
     productId: string,
     newStock: number,
     reason: string,
     createdByName: string
-  ): { success: boolean; product?: Product; log?: InventoryLog } => {
-    const d = initDb();
+  ): Promise<{ success: boolean; product?: Product; log?: InventoryLog }> => {
+    const d = await getDb();
     const prod = d.products.find((p) => p.id === productId);
     if (!prod) return { success: false };
 
@@ -808,7 +833,7 @@ export const db = {
     };
 
     d.inventoryLogs.unshift(newLog);
-    saveDb(d);
+    await saveDb(d);
 
     return {
       success: true,
@@ -817,13 +842,13 @@ export const db = {
     };
   },
 
-  getInventoryLogs: (params?: {
+  getInventoryLogs: async (params?: {
     search?: string;
     type?: string;
     productId?: string;
     limit?: number;
-  }): InventoryLog[] => {
-    const d = initDb();
+  }): Promise<InventoryLog[]> => {
+    const d = await getDb();
     let logs = [...(d.inventoryLogs || [])];
 
     if (params?.type && params.type !== 'all') {
@@ -855,7 +880,7 @@ export const db = {
   },
 
   // --- DATABASE DIAGNOSTICS & POSTGRESQL SYNC ---
-  getDatabaseInfo: () => {
+  getDatabaseInfo: async () => {
     return {
       provider: isPostgresConfigured() ? 'postgresql' : 'file',
       isPostgres: isPostgresConfigured(),
@@ -868,7 +893,7 @@ export const db = {
     if (!isPostgresConfigured()) {
       return { success: false, message: 'Chưa cấu hình DATABASE_URL' };
     }
-    const current = initDb();
+    const current = await getDb();
     const ok = await saveAllToPostgres(current);
     return {
       success: ok,

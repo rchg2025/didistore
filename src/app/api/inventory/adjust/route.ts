@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     }
 
     const parsedStock = Math.max(0, parseInt(newStock, 10));
-    const result = db.adjustStock(
+    const result = await db.adjustStock(
       productId,
       parsedStock,
       reason?.trim() || 'Kiểm kê kho',

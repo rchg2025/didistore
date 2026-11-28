@@ -7,12 +7,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const product = db.getProductById(id);
+  const product = await db.getProductById(id);
   if (!product) {
     return NextResponse.json({ error: 'Không tìm thấy sản phẩm' }, { status: 404 });
   }
 
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const canSeeCost = user && verifyPermission(user, 'view_cost_price').allowed;
   if (!canSeeCost) {
     const { costPrice, ...rest } = product;
@@ -26,7 +26,7 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_products');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
@@ -35,7 +35,7 @@ export async function PUT(
   const { id } = await params;
   try {
     const body = await req.json();
-    const updated = db.updateProduct(id, body);
+    const updated = await db.updateProduct(id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Không tìm thấy sản phẩm' }, { status: 404 });
     }
@@ -50,14 +50,14 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_products');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
   }
 
   const { id } = await params;
-  const deleted = db.deleteProduct(id);
+  const deleted = await db.deleteProduct(id);
   if (!deleted) {
     return NextResponse.json({ error: 'Không tìm thấy sản phẩm' }, { status: 404 });
   }

@@ -16,14 +16,14 @@ export async function GET(req: NextRequest) {
     const categoryId = searchParams.get('categoryId') || undefined;
     const stockStatus = (searchParams.get('stockStatus') as any) || undefined;
 
-    const products = db.getInventoryProducts({
+    const products = await db.getInventoryProducts({
       search,
       categoryId,
       stockStatus,
     });
 
-    const stats = db.getInventoryStats();
-    const categories = db.getCategories();
+    const stats = await db.getInventoryStats();
+    const categories = await db.getCategories();
 
     // If role is sales, strip costPrice and totalCostValue for confidentiality
     const isCostAllowed = user ? hasPermission(user.role, 'view_cost_price') : true;

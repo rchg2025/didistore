@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const user = db.getUserByEmailOrUsername(cleanEmail);
+    const user = await db.getUserByEmailOrUsername(cleanEmail);
 
     if (!user) {
       return NextResponse.json({ error: 'Không tìm thấy tài khoản' }, { status: 404 });
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Update user password
-    const updated = db.updateUser(user.id, { password: newPassword });
+    const updated = await db.updateUser(user.id, { password: newPassword });
     if (!updated) {
       return NextResponse.json({ error: 'Lỗi cập nhật mật khẩu' }, { status: 500 });
     }

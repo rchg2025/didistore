@@ -3,7 +3,7 @@ import { getCurrentUserFromReq, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { ROLE_PERMISSIONS } from '@/lib/permissions';
 
 export async function GET(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   if (!user) {
     return NextResponse.json({ user: null });
   }

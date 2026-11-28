@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 
 export async function GET() {
-  const categories = db.getCategories();
+  const categories = await db.getCategories();
   return NextResponse.json(categories, {
     headers: {
       'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
@@ -12,7 +12,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const user = getCurrentUserFromReq(req);
+  const user = await getCurrentUserFromReq(req);
   const authCheck = verifyPermission(user, 'manage_categories');
   if (!authCheck.allowed) {
     return NextResponse.json({ error: authCheck.error }, { status: 403 });
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Tên và mã danh mục là bắt buộc' }, { status: 400 });
     }
 
-    const newCat = db.createCategory({
+    const newCat = await db.createCategory({
       name: body.name,
       slug: body.slug,
       icon: body.icon || '📦',
