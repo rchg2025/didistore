@@ -1,0 +1,249 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import ProductCard from '@/components/ProductCard';
+import ProductModal from '@/components/ProductModal';
+import { Category, Product } from '@/lib/types';
+import { Search, ShoppingBag, ArrowRight, Store, Sparkles, X, Check } from 'lucide-react';
+import Link from 'next/link';
+import { useCart } from '@/context/CartContext';
+
+export default function HomePage() {
+  const { totalItems, subtotal } = useCart();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [loading, setLoading] = useState(true);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [catsRes, prodsRes] = await Promise.all([
+          fetch('/api/categories'),
+          fetch('/api/products?available=true'),
+        ]);
+        if (catsRes.ok && prodsRes.ok) {
+          setCategories(await catsRes.json());
+          setProducts(await prodsRes.json());
+        }
+      } catch (err) {
+        console.error('Error fetching menu:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  const formatPrice = (val: number) => {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
+  };
+
+  // Filter products
+  const filteredProducts = products.filter((p) => {
+    const matchCategory =
+      selectedCategory === 'all' ||
+      p.categoryId === selectedCategory ||
+      categories.find((c) => c.slug === selectedCategory)?.id === p.categoryId;
+
+    const matchSearch =
+      searchQuery.trim() === '' ||
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.description.toLowerCase().includes(searchQuery.toLowerCase());
+
+    return matchCategory && matchSearch;
+  });
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <Navbar />
+
+      <main className="flex-1 pb-24">
+        {/* Menu Header (Clean, In-Store Focus) */}
+        <div className="bg-gradient-to-b from-orange-500 via-amber-500 to-orange-600 text-white py-6 sm:py-10 px-4 sm:px-6 lg:px-8 shadow-xs">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="space-y-1 text-center sm:text-left">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold text-white border border-white/20">
+                <Store className="w-3.5 h-3.5" />
+                <span>Bán Tại Quầy & Đặt Món Trực Tiếp Tại Chỗ</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Menu Gọi Món DiDi Store
+              </h1>
+              <p className="text-xs text-orange-100 max-w-xl">
+                Chọn tượng tô màu, đất nặn sáng tạo, nước uống, nước hoa và đồ ăn vặt. Gửi đơn trực tiếp đến quầy thu ngân để nhận món nhanh chóng.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/cart"
+                className="px-4 py-2.5 rounded-xl bg-white text-orange-600 hover:bg-orange-50 font-black text-xs shadow-md transition flex items-center gap-2 active:scale-95"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Xem đơn đặt ({totalItems} món)</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Sticky Category Tabs & Search Bar */}
+        <div className="sticky top-16 sm:top-18 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs py-3 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            {/* Category Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-bold flex-1">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                className={`px-3.5 py-2 rounded-xl transition whitespace-nowrap ${
+                  selectedCategory === 'all'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Tất cả ({products.length})
+              </button>
+
+              {categories.map((c) => {
+                const count = products.filter((p) => p.categoryId === c.id).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(c.slug)}
+                    className={`px-3.5 py-2 rounded-xl transition whitespace-nowrap flex items-center gap-1.5 ${
+                      selectedCategory === c.slug
+                        ? 'bg-orange-500 text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>{c.icon}</span>
+                    <span>{c.name}</span>
+                    <span className="opacity-70 text-[11px]">({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quick Search */}
+            <div className="relative w-full sm:w-64 shrink-0">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm món nhanh..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-100 border border-transparent rounded-xl focus:bg-white focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 text-slate-800"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Menu Grid */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+              <span>Danh Sách Món</span>
+              <span className="text-xs font-bold text-orange-600 bg-orange-100 px-2.5 py-0.5 rounded-full">
+                {filteredProducts.length} món
+              </span>
+            </h2>
+
+            {selectedCategory !== 'all' && (
+              <button
+                onClick={() => setSelectedCategory('all')}
+                className="text-xs font-semibold text-orange-600 hover:underline"
+              >
+                Xem tất cả
+              </button>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+              {[...Array(10)].map((_, i) => (
+                <div key={i} className="bg-white rounded-2xl p-3 border border-slate-200 animate-pulse space-y-2">
+                  <div className="aspect-square bg-slate-200 rounded-xl"></div>
+                  <div className="h-4 bg-slate-200 rounded w-3/4"></div>
+                  <div className="h-4 bg-slate-200 rounded w-1/2"></div>
+                </div>
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 max-w-md mx-auto space-y-3">
+              <span className="text-3xl">🔍</span>
+              <h3 className="font-bold text-sm text-slate-900">Không tìm thấy món</h3>
+              <p className="text-xs text-slate-500">Thử tìm với từ khóa khác hoặc chọn nhóm món khác.</p>
+              <button
+                onClick={() => {
+                  setSelectedCategory('all');
+                  setSearchQuery('');
+                }}
+                className="px-4 py-2 bg-orange-500 text-white rounded-xl text-xs font-bold"
+              >
+                Xem lại toàn bộ menu
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+              {filteredProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onQuickView={(p) => setQuickViewProduct(p)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      {/* Floating Bottom Order Bar when customer has items */}
+      {totalItems > 0 && (
+        <div className="fixed bottom-4 left-4 right-4 z-40 max-w-lg mx-auto animate-in slide-in-from-bottom duration-200">
+          <Link
+            href="/cart"
+            className="w-full bg-slate-900 text-white p-3.5 sm:p-4 rounded-2xl shadow-2xl flex items-center justify-between border border-slate-800 hover:bg-slate-800 transition active:scale-98"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-500 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
+                {totalItems}
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-300">Đã chọn {totalItems} món</p>
+                <p className="text-base font-black text-orange-400">{formatPrice(subtotal)}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl transition shadow-sm">
+              <span>Xem đơn & Đặt món</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </Link>
+        </div>
+      )}
+
+      <Footer />
+
+      {/* Quick View Modal */}
+      {quickViewProduct && (
+        <ProductModal
+          product={quickViewProduct}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,15 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
+
+// Stats for dashboard (Admin & Manager)
+export async function GET(req: NextRequest) {
+  const user = getCurrentUserFromReq(req);
+  const authCheck = verifyPermission(user, 'view_dashboard');
+  if (!authCheck.allowed) {
+    return NextResponse.json({ error: authCheck.error }, { status: 403 });
+  }
+
+  const stats = db.getStats();
+  return NextResponse.json(stats);
+}

@@ -1,0 +1,72 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
+
+export async function GET(req: NextRequest) {
+  const searchParams = req.nextUrl.searchParams;
+  const categoryId = searchParams.get('categoryId') || undefined;
+  const search = searchParams.get('search') || undefined;
+  const isFeatured = searchParams.has('featured')
+    ? searchParams.get('featured') === 'true'
+    : undefined;
+  const onlyAvailable = searchParams.get('available') === 'true';
+
+  const user = getCurrentUserFromReq(req);
+  const canSeeCost = user && verifyPermission(user, 'view_cost_price').allowed;
+
+  let products = db.getProducts({ categoryId, isFeatured, search, onlyAvailable });
+
+  // Hide costPrice from public / non-privileged users
+  if (!canSeeCost) {
+    products = products.map((p) => {
+      const { costPrice, ...rest } = p;
+      return rest as any;
+    });
+  }
+
+  return NextResponse.json(products);
+}
+
+export async function POST(req: NextRequest) {
+  const user = getCurrentUserFromReq(req);
+  const authCheck = verifyPermission(user, 'manage_products');
+  if (!authCheck.allowed) {
+    return NextResponse.json({ error: authCheck.error }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    if (!body.name || !body.categoryId || body.price === undefined) {
+      return NextResponse.json({ error: 'Thiếu thông tin bắt buộc của sản phẩm' }, { status: 400 });
+    }
+
+    const slug =
+      body.slug ||
+      body.name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)+/g, '');
+
+    const newProd = db.createProduct({
+      name: body.name,
+      slug,
+      categoryId: body.categoryId,
+      price: Number(body.price),
+      originalPrice: body.originalPrice ? Number(body.originalPrice) : undefined,
+      costPrice: body.costPrice ? Number(body.costPrice) : Math.round(Number(body.price) * 0.5),
+      stock: Number(body.stock || 0),
+      unit: body.unit || 'cái',
+      image: body.image || 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=600',
+      description: body.description || '',
+      isFeatured: Boolean(body.isFeatured),
+      isAvailable: body.isAvailable !== false,
+    });
+
+    return NextResponse.json(newProd, { status: 201 });
+  } catch (error) {
+    console.error('Error creating product:', error);
+    return NextResponse.json({ error: 'Lỗi khi tạo sản phẩm' }, { status: 500 });
+  }
+}

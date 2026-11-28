@@ -1,0 +1,441 @@
+'use client';
+
+import React, { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import {
+  Package,
+  Search,
+  Filter,
+  CheckCircle2,
+  Clock,
+  Truck,
+  Box,
+  Check,
+  XCircle,
+  Eye,
+  Printer,
+  ChevronDown,
+  Phone,
+  MapPin,
+  Calendar,
+} from 'lucide-react';
+import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
+import Image from 'next/image';
+
+const STATUS_TABS: { key: string; label: string }[] = [
+  { key: 'all', label: 'Tất cả đơn' },
+  { key: 'pending', label: 'Chờ xác nhận' },
+  { key: 'confirmed', label: 'Đã xác nhận' },
+  { key: 'preparing', label: 'Đang chuẩn bị' },
+  { key: 'shipping', label: 'Đang giao' },
+  { key: 'completed', label: 'Hoàn thành' },
+  { key: 'cancelled', label: 'Đã hủy' },
+];
+
+function OrdersContent() {
+  const searchParams = useSearchParams();
+  const initialStatus = searchParams.get('status') || 'all';
+
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState(initialStatus);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  // Selected Order for Modal
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [updating, setUpdating] = useState(false);
+
+  const fetchOrders = async () => {
+    setLoading(true);
+    try {
+      const url = selectedStatus === 'all' ? '/api/orders' : `/api/orders?status=${selectedStatus}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        setOrders(await res.json());
+      }
+    } catch (e) {
+      console.error('Error fetching orders:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrders();
+  }, [selectedStatus]);
+
+  const formatPrice = (val: number) => {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
+  };
+
+  const handleUpdateStatus = async (newStatus: OrderStatus) => {
+    if (!selectedOrder) return;
+    setUpdating(true);
+    try {
+      const res = await fetch(`/api/orders/${selectedOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderStatus: newStatus }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setSelectedOrder(updated);
+        setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+      }
+    } catch (e) {
+      alert('Lỗi cập nhật trạng thái đơn');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleUpdatePaymentStatus = async (newPaymentStatus: PaymentStatus) => {
+    if (!selectedOrder) return;
+    setUpdating(true);
+    try {
+      const res = await fetch(`/api/orders/${selectedOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentStatus: newPaymentStatus }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setSelectedOrder(updated);
+        setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+      }
+    } catch (e) {
+      alert('Lỗi cập nhật trạng thái thanh toán');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const filteredOrders = orders.filter((o) => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase().trim();
+    return (
+      o.code.toLowerCase().includes(q) ||
+      o.customerName.toLowerCase().includes(q) ||
+      o.customerPhone.includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+            Quản Lý Đơn Hàng
+          </h1>
+          <p className="text-xs text-slate-500">
+            Xem, xác nhận, cập nhật trạng thái giao hàng và in hóa đơn cho khách
+          </p>
+        </div>
+      </div>
+
+      {/* Filter Tabs & Search */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        {/* Search */}
+        <div className="relative max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm theo mã đơn (DIDI-xxxx), tên khách hoặc SĐT..."
+            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+          />
+        </div>
+
+        {/* Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold">
+          {STATUS_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setSelectedStatus(tab.key)}
+              className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${
+                selectedStatus === tab.key
+                  ? 'bg-orange-500 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Orders Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        {loading ? (
+          <div className="p-8 text-center text-xs text-slate-400 animate-pulse">
+            Đang tải danh sách đơn hàng...
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-400 space-y-2">
+            <Package className="w-8 h-8 mx-auto text-slate-300" />
+            <p>Không có đơn hàng nào trong trạng thái này</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                <tr>
+                  <th className="py-3 px-4">Mã đơn</th>
+                  <th className="py-3 px-4">Khách hàng</th>
+                  <th className="py-3 px-4">Kênh</th>
+                  <th className="py-3 px-4">Tổng tiền</th>
+                  <th className="py-3 px-4">Thanh toán</th>
+                  <th className="py-3 px-4">Trạng thái đơn</th>
+                  <th className="py-3 px-4">Thời gian</th>
+                  <th className="py-3 px-4 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredOrders.map((ord) => (
+                  <tr key={ord.id} className="hover:bg-slate-50/80 transition">
+                    <td className="py-3 px-4 font-mono font-black text-slate-900">
+                      #{ord.code}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-slate-800">{ord.customerName}</div>
+                      <div className="text-[11px] text-slate-400 font-mono">{ord.customerPhone}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          ord.channel === 'pos'
+                            ? 'bg-purple-100 text-purple-700'
+                            : 'bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {ord.channel === 'pos' ? 'Tại quầy' : 'Online'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-black text-orange-600">
+                      {formatPrice(ord.finalAmount)}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            ord.paymentStatus === 'paid'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {ord.paymentStatus === 'paid' ? 'Đã thu tiền' : 'Chưa thu'}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          {ord.paymentMethod === 'banking' ? 'VietQR' : 'COD'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          ord.orderStatus === 'completed'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : ord.orderStatus === 'cancelled'
+                            ? 'bg-rose-100 text-rose-800'
+                            : ord.orderStatus === 'shipping'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {STATUS_TABS.find((t) => t.key === ord.orderStatus)?.label || ord.orderStatus}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-400 text-[11px]">
+                      {new Date(ord.createdAt).toLocaleDateString('vi-VN')}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={() => setSelectedOrder(ord)}
+                        className="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs transition inline-flex items-center gap-1"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Chi tiết</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Detail & Action Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+              <div>
+                <h3 className="font-black text-base flex items-center gap-2">
+                  <span>Chi Tiết Đơn Hàng</span>
+                  <span className="text-orange-400 font-mono">#{selectedOrder.code}</span>
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Kênh: {selectedOrder.channel === 'pos' ? 'Bán tại quầy' : 'Khách đặt online'} • {new Date(selectedOrder.createdAt).toLocaleString('vi-VN')}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedOrder(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-5 text-xs flex-1">
+              {/* Customer info */}
+              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                <div className="space-y-1">
+                  <span className="text-slate-400 block font-semibold">Khách hàng:</span>
+                  <p className="font-bold text-slate-900">{selectedOrder.customerName}</p>
+                  <p className="font-mono text-slate-600">{selectedOrder.customerPhone}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-slate-400 block font-semibold">Địa chỉ giao:</span>
+                  <p className="text-slate-800">{selectedOrder.customerAddress || 'Tại quầy'}</p>
+                  {selectedOrder.notes && (
+                    <p className="text-amber-700 italic">Ghi chú: {selectedOrder.notes}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Status Update Quick Buttons */}
+              <div className="space-y-2">
+                <span className="font-bold text-slate-700 block">
+                  Cập nhật trạng thái đơn hàng:
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['pending', 'confirmed', 'preparing', 'shipping', 'completed', 'cancelled'] as OrderStatus[]).map(
+                    (st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={updating || selectedOrder.orderStatus === st}
+                        onClick={() => handleUpdateStatus(st)}
+                        className={`px-3 py-1.5 rounded-xl font-bold transition text-xs ${
+                          selectedOrder.orderStatus === st
+                            ? 'bg-slate-900 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {STATUS_TABS.find((t) => t.key === st)?.label || st}
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+
+              {/* Payment toggle */}
+              <div className="flex items-center justify-between p-3 bg-orange-50 rounded-xl border border-orange-200">
+                <div>
+                  <span className="font-bold text-slate-800 block">Trạng thái thanh toán:</span>
+                  <span className="text-slate-500">
+                    Hình thức: {selectedOrder.paymentMethod === 'banking' ? 'VietQR' : 'Tiền mặt / COD'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={() =>
+                    handleUpdatePaymentStatus(
+                      selectedOrder.paymentStatus === 'paid' ? 'unpaid' : 'paid'
+                    )
+                  }
+                  className={`px-3 py-1.5 rounded-xl font-black text-xs transition ${
+                    selectedOrder.paymentStatus === 'paid'
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      : 'bg-amber-500 text-white hover:bg-amber-600'
+                  }`}
+                >
+                  {selectedOrder.paymentStatus === 'paid' ? '✓ ĐÃ THANH TOÁN (Bấm để đổi)' : 'CHƯA THU TIỀN (Bấm đã thu)'}
+                </button>
+              </div>
+
+              {/* Items List */}
+              <div className="space-y-2">
+                <span className="font-bold text-slate-700 block">Sản phẩm trong đơn:</span>
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                  {selectedOrder.items.map((it, idx) => (
+                    <div key={idx} className="p-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
+                          <Image src={it.productImage} alt={it.productName} fill sizes="40px" className="object-cover" />
+                        </div>
+                        <div>
+                          <h5 className="font-bold text-slate-900 line-clamp-1">{it.productName}</h5>
+                          <span className="text-[11px] text-slate-400">
+                            {formatPrice(it.price)} × {it.quantity}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="font-black text-slate-900">{formatPrice(it.subtotal)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Total Calculation */}
+              <div className="p-3 bg-slate-50 rounded-xl space-y-1 font-semibold text-slate-600">
+                <div className="flex justify-between">
+                  <span>Tiền hàng:</span>
+                  <span>{formatPrice(selectedOrder.totalAmount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Phí ship:</span>
+                  <span>{formatPrice(selectedOrder.shippingFee)}</span>
+                </div>
+                {selectedOrder.discountAmount > 0 && (
+                  <div className="flex justify-between text-rose-600">
+                    <span>Giảm giá:</span>
+                    <span>-{formatPrice(selectedOrder.discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-sm font-black text-orange-600 pt-1 border-t border-slate-200">
+                  <span>Tổng cộng:</span>
+                  <span>{formatPrice(selectedOrder.finalAmount)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition"
+              >
+                <Printer className="w-4 h-4" />
+                <span>In Hóa Đơn</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AdminOrdersPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-xs text-slate-500">Đang tải trang đơn hàng...</div>}>
+      <OrdersContent />
+    </Suspense>
+  );
+}

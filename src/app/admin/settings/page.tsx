@@ -1,0 +1,856 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import {
+  Settings,
+  Save,
+  Check,
+  QrCode,
+  HardDrive,
+  Mail,
+  Zap,
+  Store,
+  AlertCircle,
+  CheckCircle2,
+  Lock,
+  Eye,
+  EyeOff,
+  Copy,
+} from 'lucide-react';
+import { GoogleDriveConfig, SmtpConfig, StoreSetting } from '@/lib/types';
+
+type ActiveTab = 'store' | 'drive' | 'smtp';
+
+export default function AdminSettingsPage() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('store');
+  const [settings, setSettings] = useState<StoreSetting | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Form states for Store & VietQR
+  const [storeName, setStoreName] = useState('');
+  const [slogan, setSlogan] = useState('');
+  const [hotline, setHotline] = useState('');
+  const [address, setAddress] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [bankCode, setBankCode] = useState('');
+  const [bankAccount, setBankAccount] = useState('');
+  const [bankOwner, setBankOwner] = useState('');
+  const [shippingFeeDefault, setShippingFeeDefault] = useState(20000);
+
+  // Form states for Google Drive
+  const [driveClientEmail, setDriveClientEmail] = useState('');
+  const [drivePrivateKey, setDrivePrivateKey] = useState('');
+  const [driveFolderId, setDriveFolderId] = useState('');
+
+  // Form states for SMTP
+  const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
+  const [smtpPort, setSmtpPort] = useState(465);
+  const [smtpSenderName, setSmtpSenderName] = useState('Hệ thống Soạn Giáo án điện tử');
+  const [smtpUser, setSmtpUser] = useState('chuyendoiso@nsgpc.edu.vn');
+  const [smtpAppPassword, setSmtpAppPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Notification & Testing states
+  const [saving, setSaving] = useState(false);
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  // Sync Data states
+  const [syncingDrive, setSyncingDrive] = useState(false);
+  const [syncResult, setSyncResult] = useState<{ success: boolean; message: string; url?: string } | null>(null);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const res = await fetch('/api/settings');
+        if (res.ok) {
+          const data: StoreSetting = await res.json();
+          setSettings(data);
+
+          // Populate Store
+          setStoreName(data.storeName || 'DiDi Store');
+          setSlogan(data.slogan || '');
+          setHotline(data.hotline || '');
+          setAddress(data.address || '');
+          setBankName(data.bankName || 'MB Bank (Ngân hàng Quân Đội)');
+          setBankCode(data.bankCode || 'MB');
+          setBankAccount(data.bankAccount || '0988123456');
+          setBankOwner(data.bankOwner || 'DIDISTORE VN');
+          setShippingFeeDefault(data.shippingFeeDefault ?? 20000);
+
+          // Populate Google Drive
+          if (data.googleDrive) {
+            setDriveClientEmail(data.googleDrive.clientEmail || '');
+            setDrivePrivateKey(data.googleDrive.privateKey || '');
+            setDriveFolderId(data.googleDrive.folderId || '');
+          }
+
+          // Populate SMTP
+          if (data.smtp) {
+            setSmtpHost(data.smtp.host || 'smtp.gmail.com');
+            setSmtpPort(data.smtp.port || 465);
+            setSmtpSenderName(data.smtp.senderName || 'Hệ thống Soạn Giáo án điện tử');
+            setSmtpUser(data.smtp.user || 'chuyendoiso@nsgpc.edu.vn');
+            setSmtpAppPassword(data.smtp.appPassword || '');
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  // When user pastes text into Private Key, if it's a JSON file, auto-extract client_email!
+  const handlePrivateKeyChange = (val: string) => {
+    setDrivePrivateKey(val);
+    try {
+      const parsed = JSON.parse(val);
+      if (parsed.client_email && !driveClientEmail) {
+        setDriveClientEmail(parsed.client_email);
+      }
+    } catch {
+      // not JSON yet, ignore
+    }
+  };
+
+  const showSuccessBanner = (msg: string) => {
+    setSaveSuccessMsg(msg);
+    setTimeout(() => setSaveSuccessMsg(''), 3000);
+  };
+
+  // 1. Save Store & VietQR
+  const handleSaveStore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setTestResult(null);
+
+    try {
+      const payload: Partial<StoreSetting> = {
+        storeName,
+        slogan,
+        hotline,
+        address,
+        bankName,
+        bankCode: bankCode.toUpperCase(),
+        bankAccount,
+        bankOwner: bankOwner.toUpperCase(),
+        shippingFeeDefault: Number(shippingFeeDefault),
+      };
+
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) throw new Error('Không thể lưu cài đặt cửa hàng');
+      showSuccessBanner('Đã lưu thông tin Cửa hàng & VietQR thành công!');
+    } catch (err: any) {
+      alert(err.message || 'Lỗi khi lưu');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // 2. Save Google Team Drive
+  const handleSaveDrive = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setTestResult(null);
+
+    try {
+      const googleDrive: GoogleDriveConfig = {
+        clientEmail: driveClientEmail.trim(),
+        privateKey: drivePrivateKey.trim(),
+        folderId: driveFolderId.trim(),
+      };
+
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ googleDrive }),
+      });
+
+      if (!res.ok) throw new Error('Không thể lưu cấu hình Google Drive');
+      showSuccessBanner('Đã lưu cấu hình Google Team Drive thành công!');
+    } catch (err: any) {
+      alert(err.message || 'Lỗi khi lưu Drive');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // 3. Save SMTP Gmail
+  const handleSaveSmtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setTestResult(null);
+
+    try {
+      const smtp: SmtpConfig = {
+        host: smtpHost.trim(),
+        port: Number(smtpPort),
+        senderName: smtpSenderName.trim(),
+        user: smtpUser.trim(),
+        appPassword: smtpAppPassword.trim(),
+      };
+
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ smtp }),
+      });
+
+      if (!res.ok) throw new Error('Không thể lưu cấu hình SMTP');
+      showSuccessBanner('Đã lưu cấu hình SMTP Gmail thành công!');
+    } catch (err: any) {
+      alert(err.message || 'Lỗi khi lưu SMTP');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Test Drive Connection
+  const handleTestDrive = async () => {
+    setTesting(true);
+    setTestResult(null);
+
+    try {
+      const res = await fetch('/api/settings/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'drive',
+          data: {
+            clientEmail: driveClientEmail.trim(),
+            privateKey: drivePrivateKey.trim(),
+            folderId: driveFolderId.trim(),
+          },
+        }),
+      });
+
+      const data = await res.json();
+      setTestResult({
+        success: res.ok && data.success,
+        message: data.message || (res.ok ? 'Kiểm tra thành công!' : 'Kiểm tra thất bại'),
+      });
+    } catch (e) {
+      setTestResult({
+        success: false,
+        message: 'Lỗi khi kết nối đến dịch vụ kiểm tra',
+      });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  // Sync entire web database to Google Drive
+  const handleSyncData = async () => {
+    setSyncingDrive(true);
+    setSyncResult(null);
+
+    try {
+      const res = await fetch('/api/drive/sync', { method: 'POST' });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Đồng bộ dữ liệu thất bại');
+      }
+
+      setSyncResult({
+        success: true,
+        message: data.message,
+        url: data.url,
+      });
+    } catch (err: any) {
+      setSyncResult({
+        success: false,
+        message: err.message || 'Lỗi khi đồng bộ dữ liệu lên Google Drive',
+      });
+    } finally {
+      setSyncingDrive(false);
+    }
+  };
+
+  // Test SMTP Connection
+  const handleTestSmtp = async () => {
+    setTesting(true);
+    setTestResult(null);
+
+    try {
+      const res = await fetch('/api/settings/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'smtp',
+          data: {
+            host: smtpHost.trim(),
+            port: Number(smtpPort),
+            senderName: smtpSenderName.trim(),
+            user: smtpUser.trim(),
+            appPassword: smtpAppPassword.trim(),
+          },
+        }),
+      });
+
+      const data = await res.json();
+      setTestResult({
+        success: res.ok && data.success,
+        message: data.message || (res.ok ? 'Kiểm tra thành công!' : 'Kiểm tra thất bại'),
+      });
+    } catch (e) {
+      setTestResult({
+        success: false,
+        message: 'Lỗi khi kết nối đến dịch vụ kiểm tra',
+      });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="p-8 text-xs text-slate-400">Đang tải cài đặt hệ thống...</div>;
+  }
+
+  return (
+    <div className="space-y-6 max-w-5xl">
+      {/* Title */}
+      <div>
+        <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+          <span>Cài Đặt Hệ Thống & Cấu Hình Tích Hợp</span>
+          <span className="text-[10px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+            Admin Only
+          </span>
+        </h1>
+        <p className="text-xs text-slate-500">
+          Quản lý cấu hình cửa hàng, tài khoản thanh toán VietQR, Google Team Drive lưu trữ và SMTP gửi thư tự động
+        </p>
+      </div>
+
+      {/* Tabs Bar */}
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('store');
+            setTestResult(null);
+          }}
+          className={`px-4 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2 ${
+            activeTab === 'store'
+              ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Store className="w-4 h-4" />
+          <span>Cửa Hàng & VietQR</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('drive');
+            setTestResult(null);
+          }}
+          className={`px-4 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2 ${
+            activeTab === 'drive'
+              ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <HardDrive className="w-4 h-4" />
+          <span>Google Team Drive (Upload file)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('smtp');
+            setTestResult(null);
+          }}
+          className={`px-4 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2 ${
+            activeTab === 'smtp'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Mail className="w-4 h-4" />
+          <span>SMTP Gmail (Gửi thư)</span>
+        </button>
+      </div>
+
+      {/* Notification Toast Banner */}
+      {saveSuccessMsg && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2.5 shadow-sm animate-in fade-in">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span className="font-bold">{saveSuccessMsg}</span>
+        </div>
+      )}
+
+      {/* Test Connection Result Alert */}
+      {testResult && (
+        <div
+          className={`p-4 rounded-2xl border text-xs flex items-center justify-between gap-3 shadow-sm animate-in fade-in ${
+            testResult.success
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {testResult.success ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            )}
+            <div>
+              <p className="font-bold">{testResult.success ? 'Kiểm tra thành công!' : 'Kiểm tra thất bại'}</p>
+              <p className="text-[11px] opacity-90 mt-0.5">{testResult.message}</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setTestResult(null)}
+            className="text-[11px] text-slate-400 hover:text-slate-600 underline font-semibold"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* TAB 1: CỬA HÀNG & VIETQR */}
+      {/* ============================================================== */}
+      {activeTab === 'store' && (
+        <form onSubmit={handleSaveStore} className="space-y-6 animate-in fade-in duration-150">
+          {/* Thông tin Cửa Hàng */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 className="font-bold text-sm text-slate-900 border-b pb-2 flex items-center gap-2">
+              <Store className="w-4 h-4 text-orange-500" />
+              <span>1. Thông Tin Cửa Hàng & Liên Hệ</span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Tên cửa hàng *</label>
+                <input
+                  type="text"
+                  required
+                  value={storeName}
+                  onChange={(e) => setStoreName(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Hotline / Zalo *</label>
+                <input
+                  type="text"
+                  required
+                  value={hotline}
+                  onChange={(e) => setHotline(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-bold text-slate-700 mb-1">Địa chỉ cửa hàng *</label>
+                <input
+                  type="text"
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Slogan ngắn</label>
+                <input
+                  type="text"
+                  value={slogan}
+                  onChange={(e) => setSlogan(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Phí vận chuyển mặc định (VND)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={shippingFeeDefault}
+                  onChange={(e) => setShippingFeeDefault(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Cấu Hình Tài Khoản Ngân Hàng VietQR */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 className="font-bold text-sm text-slate-900 border-b pb-2 flex items-center gap-2">
+              <QrCode className="w-4 h-4 text-orange-500" />
+              <span>2. Cấu Hình Tài Khoản Ngân Hàng VietQR (Tự Động Tạo Mã QR)</span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Tên ngân hàng *</label>
+                <input
+                  type="text"
+                  required
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  placeholder="MB Bank, Vietcombank, Techcombank..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Mã ngân hàng VietQR *</label>
+                <input
+                  type="text"
+                  required
+                  value={bankCode}
+                  onChange={(e) => setBankCode(e.target.value)}
+                  placeholder="MB, VCB, ICB, TCB, VPB..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono uppercase"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Số tài khoản ngân hàng *</label>
+                <input
+                  type="text"
+                  required
+                  value={bankAccount}
+                  onChange={(e) => setBankAccount(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-sm font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Tên chủ tài khoản (In hoa không dấu) *</label>
+                <input
+                  type="text"
+                  required
+                  value={bankOwner}
+                  onChange={(e) => setBankOwner(e.target.value.toUpperCase())}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase font-bold"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-6 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Đang lưu...' : 'Lưu Cấu Hình Cửa Hàng'}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ============================================================== */}
+      {/* TAB 2: CẤU HÌNH GOOGLE TEAM DRIVE (UPLOAD FILE)               */}
+      {/* ============================================================== */}
+      {activeTab === 'drive' && (
+        <form onSubmit={handleSaveDrive} className="space-y-6 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            {/* Header like in Screenshot 1 */}
+            <div className="border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span className="text-blue-600">▲</span>
+                <span>Cấu hình Google Team Drive (Upload file)</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Nhập thông tin Service Account và Folder ID để hệ thống có thể upload và chia sẻ file tài liệu lên Google Drive.
+              </p>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              {/* Client Email */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Client Email (Email Service Account)
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={driveClientEmail}
+                  onChange={(e) => setDriveClientEmail(e.target.value)}
+                  placeholder="cdsupload@chuyendoiso-1698983984903.iam.gserviceaccount.com"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+
+              {/* Private Key */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-slate-700">
+                    Private Key (Có thể copy toàn bộ nội dung file JSON vào đây)
+                  </label>
+                  <span className="text-[11px] text-slate-400">Hỗ trợ dán trực tiếp file JSON Service Account</span>
+                </div>
+                <textarea
+                  rows={10}
+                  required
+                  value={drivePrivateKey}
+                  onChange={(e) => handlePrivateKeyChange(e.target.value)}
+                  placeholder={`{\n  "type": "service_account",\n  "project_id": "...",\n  "private_key": "-----BEGIN PRIVATE KEY-----\\n..."\n}`}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] leading-relaxed text-slate-800 resize-y focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+
+              {/* Folder ID */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Folder ID (Thư mục lưu trữ chính)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={driveFolderId}
+                  onChange={(e) => setDriveFolderId(e.target.value)}
+                  placeholder="1XLdZmQxcGc5a1XxAybvv6VYJ2TVP_alp"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            {/* Buttons like in Screenshot 1 */}
+            <div className="pt-2 flex items-center gap-3">
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'Đang lưu...' : 'Lưu Drive'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={testing}
+                onClick={handleTestDrive}
+                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 transition flex items-center gap-2 shadow-xs active:scale-95"
+              >
+                <Zap className="w-4 h-4 text-blue-600 fill-blue-600" />
+                <span>{testing ? 'Đang kiểm tra kết nối...' : 'Kiểm tra Drive'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Quy Tắc Cấu Trúc Thư Mục & Đồng Bộ Dữ Liệu Web */}
+          <div className="bg-white rounded-2xl border border-blue-200 p-6 shadow-sm space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                  <HardDrive className="w-4 h-4 text-blue-600" />
+                  <span>Cấu Trúc Thư Mục & Đồng Bộ Dữ Liệu Web Lên Google Drive</span>
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Hệ thống tự động tạo thư mục Năm/Tháng (<code className="font-bold text-blue-600">YYYY/MM/</code>) bên trong Folder ID chính trước khi tải ảnh lên, và cho phép đồng bộ toàn bộ cơ sở dữ liệu web (Sản phẩm, Đơn hàng, Danh mục) lên Drive.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={syncingDrive}
+                onClick={handleSyncData}
+                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-2 shrink-0 active:scale-95"
+              >
+                <HardDrive className="w-4 h-4 text-blue-400" />
+                <span>{syncingDrive ? 'Đang đồng bộ lên Drive...' : 'Đồng Bộ Toàn Bộ Dữ Liệu Web'}</span>
+              </button>
+            </div>
+
+            {/* Folder Rule Explanation Pill */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs">
+              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/60 space-y-1">
+                <span className="font-bold text-blue-900">📁 Quy tắc upload hình ảnh:</span>
+                <p className="text-[11px] text-blue-800">
+                  Folder chính &gt; <strong>{new Date().getFullYear()}</strong> &gt; <strong>{(new Date().getMonth() + 1).toString().padStart(2, '0')}</strong> &gt; [tệp hình ảnh]. Tự động phân quyền công khai và lấy link <code className="font-mono">https://lh3.googleusercontent.com/d/&#123;id&#125;</code> để hiển thị trực tiếp lên Web.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-800">💾 Quy tắc đồng bộ cơ sở dữ liệu:</span>
+                <p className="text-[11px] text-slate-600">
+                  Folder chính &gt; <strong>backup</strong> &gt; <strong>{new Date().getFullYear()}</strong> &gt; <strong>{(new Date().getMonth() + 1).toString().padStart(2, '0')}</strong> &gt; [didistore_backup_*.json]. Lưu trữ an toàn toàn bộ dữ liệu cửa hàng.
+                </p>
+              </div>
+            </div>
+
+            {/* Sync Result Alert */}
+            {syncResult && (
+              <div
+                className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+                  syncResult.success
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-rose-50 border-rose-200 text-rose-900'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {syncResult.success ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  )}
+                  <span>{syncResult.message}</span>
+                </div>
+                {syncResult.url && (
+                  <a
+                    href={syncResult.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-bold text-blue-600 hover:underline shrink-0"
+                  >
+                    Xem trên Google Drive ↗
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        </form>
+      )}
+
+      {/* ============================================================== */}
+      {/* TAB 3: CẤU HÌNH SMTP GMAIL (GỬI THƯ THÔNG BÁO)                */}
+      {/* ============================================================== */}
+      {activeTab === 'smtp' && (
+        <form onSubmit={handleSaveSmtp} className="space-y-6 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            {/* Header like in Screenshot 2 */}
+            <div className="border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Mail className="w-4 h-4 text-blue-600" />
+                <span>Cấu hình SMTP Gmail (Gửi thư thông báo)</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Sử dụng tài khoản Gmail và Mật khẩu ứng dụng (App Password) để hệ thống tự động gửi email xác thực OTP hoặc thông báo.
+              </p>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              {/* Row 1: Host and Port */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">SMTP Host</label>
+                  <input
+                    type="text"
+                    required
+                    value={smtpHost}
+                    onChange={(e) => setSmtpHost(e.target.value)}
+                    placeholder="smtp.gmail.com"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">SMTP Port</label>
+                  <input
+                    type="number"
+                    required
+                    value={smtpPort}
+                    onChange={(e) => setSmtpPort(Number(e.target.value))}
+                    placeholder="465"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Sender Name and Email */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Tên người gửi (Sender Name)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={smtpSenderName}
+                    onChange={(e) => setSmtpSenderName(e.target.value)}
+                    placeholder="Hệ thống Soạn Giáo án điện tử"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Email gửi (SMTP User)
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={smtpUser}
+                    onChange={(e) => setSmtpUser(e.target.value)}
+                    placeholder="chuyendoiso@nsgpc.edu.vn"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              {/* Row 3: App Password */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Mật khẩu ứng dụng (App Password)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={smtpAppPassword}
+                    onChange={(e) => setSmtpAppPassword(e.target.value)}
+                    placeholder="••••••••••••••••"
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 tracking-wider"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Mật khẩu ứng dụng 16 ký tự được tạo trong phần Bảo mật tài khoản Google (2-Step Verification &gt; App passwords).
+                </p>
+              </div>
+            </div>
+
+            {/* Buttons like in Screenshot 2 */}
+            <div className="pt-2 flex items-center gap-3">
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'Đang lưu...' : 'Lưu SMTP'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={testing}
+                onClick={handleTestSmtp}
+                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 transition flex items-center gap-2 shadow-xs active:scale-95"
+              >
+                <Zap className="w-4 h-4 text-blue-600 fill-blue-600" />
+                <span>{testing ? 'Đang kiểm tra SMTP...' : 'Kiểm tra SMTP'}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

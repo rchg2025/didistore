@@ -1,0 +1,96 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
+import { UserRole } from '@/lib/types';
+
+// Staff Management - ADMIN ONLY
+export async function GET(req: NextRequest) {
+  const user = getCurrentUserFromReq(req);
+  const authCheck = verifyPermission(user, 'manage_users');
+  if (!authCheck.allowed) {
+    return NextResponse.json({ error: authCheck.error }, { status: 403 });
+  }
+
+  const users = db.getUsers();
+  return NextResponse.json(users);
+}
+
+export async function POST(req: NextRequest) {
+  const user = getCurrentUserFromReq(req);
+  const authCheck = verifyPermission(user, 'manage_users');
+  if (!authCheck.allowed) {
+    return NextResponse.json({ error: authCheck.error }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    if (!body.username || !body.password || !body.fullName || !body.email || !body.role) {
+      return NextResponse.json({ error: 'Thiếu thông tin bắt buộc' }, { status: 400 });
+    }
+
+    const existing = db.getUserByEmailOrUsername(body.username) || db.getUserByEmailOrUsername(body.email);
+    if (existing) {
+      return NextResponse.json({ error: 'Tên đăng nhập hoặc email đã tồn tại' }, { status: 400 });
+    }
+
+    const validRoles: UserRole[] = ['admin', 'manager', 'sales'];
+    if (!validRoles.includes(body.role)) {
+      return NextResponse.json({ error: 'Vai trò không hợp lệ (admin, manager, sales)' }, { status: 400 });
+    }
+
+    const newUser = db.createUser({
+      username: body.username.trim(),
+      email: body.email.trim(),
+      fullName: body.fullName.trim(),
+      password: body.password,
+      role: body.role,
+      phone: body.phone?.trim() || '',
+      avatar: body.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${body.username}`,
+      active: body.active !== false,
+    });
+
+    return NextResponse.json(newUser, { status: 201 });
+  } catch (error) {
+    console.error('Error creating user:', error);
+    return NextResponse.json({ error: 'Lỗi khi tạo nhân viên mới' }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  const user = getCurrentUserFromReq(req);
+  const authCheck = verifyPermission(user, 'manage_users');
+  if (!authCheck.allowed) {
+    return NextResponse.json({ error: authCheck.error }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    if (!body.id) {
+      return NextResponse.json({ error: 'Thiếu ID nhân viên' }, { status: 400 });
+    }
+
+    // Safety: prevent deactivating the main admin if only 1 admin left
+    if (body.active === false || (body.role && body.role !== 'admin')) {
+      const targetUser = db.getUserById(body.id);
+      if (targetUser?.role === 'admin') {
+        const allUsers = db.getUsers();
+        const activeAdmins = allUsers.filter((u) => u.role === 'admin' && u.active);
+        if (activeAdmins.length <= 1) {
+          return NextResponse.json(
+            { error: 'Hệ thống cần ít nhất 1 Quản trị viên (Admin) đang hoạt động' },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
+    const updated = db.updateUser(body.id, body);
+    if (!updated) {
+      return NextResponse.json({ error: 'Không tìm thấy nhân viên' }, { status: 404 });
+    }
+    return NextResponse.json(updated);
+  } catch (error) {
+    console.error('Error updating user:', error);
+    return NextResponse.json({ error: 'Lỗi khi cập nhật nhân viên' }, { status: 500 });
+  }
+}
