@@ -16,10 +16,14 @@ import {
   Eye,
   EyeOff,
   Copy,
+  Database,
+  RefreshCw,
+  Server,
+  Cloud,
 } from 'lucide-react';
 import { GoogleDriveConfig, SmtpConfig, StoreSetting } from '@/lib/types';
 
-type ActiveTab = 'store' | 'drive' | 'smtp';
+type ActiveTab = 'store' | 'database' | 'drive' | 'smtp';
 
 export default function AdminSettingsPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('store');
@@ -55,6 +59,79 @@ export default function AdminSettingsPage() {
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  // Database states
+  const [dbInfo, setDbInfo] = useState<{
+    provider: string;
+    isPostgres: boolean;
+    maskedUrl: string;
+    storagePath: string;
+    connectionTest?: { success: boolean; message: string; version?: string; count?: number };
+    stats?: { products: number; categories: number; orders: number; users: number; inventoryReceipts: number; inventoryLogs: number };
+  } | null>(null);
+  const [dbLoading, setDbLoading] = useState(false);
+  const [dbActionMsg, setDbActionMsg] = useState<{ success: boolean; message: string } | null>(null);
+
+  const fetchDbStatus = async () => {
+    setDbLoading(true);
+    setDbActionMsg(null);
+    try {
+      const res = await fetch('/api/database');
+      if (res.ok) {
+        const data = await res.json();
+        setDbInfo(data);
+      }
+    } catch (e) {
+      console.error('Error fetching database status:', e);
+    } finally {
+      setDbLoading(false);
+    }
+  };
+
+  const handleTestPostgres = async () => {
+    setTesting(true);
+    setDbActionMsg(null);
+    try {
+      const res = await fetch('/api/database', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'test' }),
+      });
+      const data = await res.json();
+      setDbActionMsg({
+        success: data.success,
+        message: data.message + (data.version ? ` (${data.version})` : ''),
+      });
+      fetchDbStatus();
+    } catch {
+      setDbActionMsg({ success: false, message: 'Lỗi khi kiểm tra kết nối PostgreSQL' });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const handleMigrateToPostgres = async () => {
+    if (!confirm('Bạn có chắc muốn đẩy toàn bộ dữ liệu hiện tại lên PostgreSQL?')) return;
+    setSaving(true);
+    setDbActionMsg(null);
+    try {
+      const res = await fetch('/api/database', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'migrate_to_postgres' }),
+      });
+      const data = await res.json();
+      setDbActionMsg({
+        success: data.success,
+        message: data.message,
+      });
+      fetchDbStatus();
+    } catch {
+      setDbActionMsg({ success: false, message: 'Lỗi khi đồng bộ dữ liệu lên PostgreSQL' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // Sync Data states
   const [syncingDrive, setSyncingDrive] = useState(false);
@@ -347,6 +424,23 @@ export default function AdminSettingsPage() {
         >
           <Store className="w-4 h-4" />
           <span>Cửa Hàng & VietQR</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('database');
+            setTestResult(null);
+            fetchDbStatus();
+          }}
+          className={`px-4 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2 ${
+            activeTab === 'database'
+              ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Database className="w-4 h-4" />
+          <span>Cơ Sở Dữ Liệu (PostgreSQL)</span>
         </button>
 
         <button
@@ -850,6 +944,186 @@ export default function AdminSettingsPage() {
             </div>
           </div>
         </form>
+      )}
+
+      {/* TAB 4: DATABASE POSTGRESQL */}
+      {activeTab === 'database' && (
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+          {/* Header */}
+          <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                <Database className="w-5 h-5 text-emerald-600" />
+                <span>Trạng Thái Cơ Sở Dữ Liệu PostgreSQL</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Quản lý kết nối cơ sở dữ liệu đám mây PostgreSQL (Vercel Postgres, Neon, Supabase)
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={fetchDbStatus}
+              disabled={dbLoading}
+              className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${dbLoading ? 'animate-spin' : ''}`} />
+              <span>Làm mới trạng thái</span>
+            </button>
+          </div>
+
+          {/* Action alert message */}
+          {dbActionMsg && (
+            <div
+              className={`p-3.5 rounded-2xl border text-xs font-medium flex items-center gap-2.5 animate-in fade-in ${
+                dbActionMsg.success
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-700'
+              }`}
+            >
+              {dbActionMsg.success ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{dbActionMsg.message}</span>
+            </div>
+          )}
+
+          {/* Connection Status Card */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Status overview */}
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Trạng thái lưu trữ</span>
+              <div className="flex items-center gap-3">
+                <div
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold shadow-md ${
+                    dbInfo?.isPostgres ? 'bg-emerald-600 shadow-emerald-500/20' : 'bg-amber-500 shadow-amber-500/20'
+                  }`}
+                >
+                  {dbInfo?.isPostgres ? <Cloud className="w-5 h-5" /> : <Server className="w-5 h-5" />}
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-slate-900">
+                    {dbInfo?.isPostgres ? 'PostgreSQL Cloud Database' : 'Local / Ephemeral File Store'}
+                  </h3>
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                      dbInfo?.isPostgres
+                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                        : 'bg-amber-100 text-amber-800 border border-amber-200'
+                    }`}
+                  >
+                    {dbInfo?.isPostgres ? '🟢 Đã kết nối PostgreSQL' : '🟡 Chế độ dự phòng (/tmp store)'}
+                  </span>
+                </div>
+              </div>
+
+              {dbInfo?.isPostgres ? (
+                <div className="text-xs space-y-1 text-slate-600 pt-2 border-t border-slate-200">
+                  <p>
+                    <span className="font-bold">Connection URL:</span>{' '}
+                    <code className="bg-slate-200 px-1.5 py-0.5 rounded text-[11px] font-mono">
+                      {dbInfo.maskedUrl}
+                    </code>
+                  </p>
+                  <p className="text-[11px] text-emerald-600 font-semibold">
+                    ✓ Mọi thay đổi về sản phẩm, đơn hàng, kho và cài đặt được lưu trữ vĩnh viễn trên đám mây PostgreSQL.
+                  </p>
+                </div>
+              ) : (
+                <div className="text-xs space-y-1 text-slate-600 pt-2 border-t border-slate-200">
+                  <p>
+                    <span className="font-bold">Đường dẫn tệp:</span>{' '}
+                    <code className="bg-slate-200 px-1.5 py-0.5 rounded text-[11px] font-mono">
+                      {dbInfo?.storagePath || '/tmp/didistore/store.json'}
+                    </code>
+                  </p>
+                  <p className="text-[11px] text-amber-700">
+                    ℹ️ Để dữ liệu tồn tại vĩnh viễn không bị reset khi redeploy, hãy cấu hình <strong>DATABASE_URL</strong> trên Vercel.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Current Data Record Counts */}
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Thống kê bản ghi hiện có</span>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="bg-white p-2.5 rounded-xl border border-slate-200">
+                  <p className="text-lg font-black text-orange-600">{dbInfo?.stats?.products ?? '...'}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Sản phẩm</p>
+                </div>
+                <div className="bg-white p-2.5 rounded-xl border border-slate-200">
+                  <p className="text-lg font-black text-blue-600">{dbInfo?.stats?.categories ?? '...'}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Danh mục</p>
+                </div>
+                <div className="bg-white p-2.5 rounded-xl border border-slate-200">
+                  <p className="text-lg font-black text-emerald-600">{dbInfo?.stats?.orders ?? '...'}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Đơn hàng</p>
+                </div>
+                <div className="bg-white p-2.5 rounded-xl border border-slate-200">
+                  <p className="text-lg font-black text-purple-600">{dbInfo?.stats?.inventoryReceipts ?? '...'}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Phiếu nhập</p>
+                </div>
+                <div className="bg-white p-2.5 rounded-xl border border-slate-200">
+                  <p className="text-lg font-black text-indigo-600">{dbInfo?.stats?.inventoryLogs ?? '...'}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Lịch sử kho</p>
+                </div>
+                <div className="bg-white p-2.5 rounded-xl border border-slate-200">
+                  <p className="text-lg font-black text-slate-800">{dbInfo?.stats?.users ?? '...'}</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Tài khoản</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              type="button"
+              disabled={testing}
+              onClick={handleTestPostgres}
+              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95"
+            >
+              <Zap className="w-4 h-4 fill-white" />
+              <span>{testing ? 'Đang kiểm tra kết nối...' : 'Kiểm Tra Kết Nối PostgreSQL'}</span>
+            </button>
+
+            {dbInfo?.isPostgres && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleMigrateToPostgres}
+                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition flex items-center gap-2 active:scale-95"
+              >
+                <Cloud className="w-4 h-4 text-emerald-600" />
+                <span>{saving ? 'Đang đồng bộ...' : 'Đẩy Toàn Bộ Dữ Liệu Lên PostgreSQL'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Step-by-step setup guide for user */}
+          <div className="p-5 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-amber-900 space-y-2.5">
+            <h4 className="font-black text-sm text-amber-950 flex items-center gap-2">
+              <span>💡 Hướng Dẫn Kích Hoạt PostgreSQL Miễn Phí Trên Vercel (3 Bước):</span>
+            </h4>
+            <ol className="list-decimal list-inside space-y-1.5 leading-relaxed pl-1">
+              <li>
+                Truy cập <strong>Vercel Dashboard</strong> &gt; Chọn dự án <strong>didistore</strong> &gt; Vào tab <strong>Storage</strong>.
+              </li>
+              <li>
+                Nhấn <strong>Create Database</strong> &gt; Chọn <strong>Postgres</strong> (miễn phí của Neon/Vercel) và đặt tên cho database.
+              </li>
+              <li>
+                Nhấn <strong>Connect to Project</strong>. Vercel sẽ tự động cấp biến <code>POSTGRES_URL</code> vào hệ thống. DiDi Store sẽ tự động khởi tạo bảng và đồng bộ dữ liệu ngay lập tức!
+              </li>
+            </ol>
+            <p className="text-[11px] text-amber-800 pt-1">
+              * Ngoài ra, bạn cũng có thể sử dụng bất kỳ database PostgreSQL miễn phí nào khác (như <strong>Supabase</strong>, <strong>Neon.tech</strong>, <strong>Render</strong>) bằng cách thêm biến môi trường <code>DATABASE_URL=postgresql://...</code> trong phần <em>Settings &gt; Environment Variables</em> của Vercel.
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

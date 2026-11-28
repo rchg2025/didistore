@@ -20,6 +20,13 @@ import {
   INITIAL_RECEIPTS,
   INITIAL_INVENTORY_LOGS,
 } from './seed-data';
+import {
+  isPostgresConfigured,
+  loadDataFromPostgres,
+  saveAllToPostgres,
+  testPostgresConnection,
+  getMaskedPostgresUrl,
+} from './postgres';
 
 interface DatabaseSchema {
   users: User[];
@@ -50,12 +57,50 @@ export function removeAccents(str: string): string {
 let memoryDbCache: DatabaseSchema | null = null;
 let lastCacheTime = 0;
 const CACHE_TTL_MS = 5000; // 5 seconds cache in warm serverless instances
+let postgresSyncAttempted = false;
+
+// Synchronizes database with PostgreSQL when configured
+export async function ensurePostgresSynced(): Promise<void> {
+  if (!isPostgresConfigured() || postgresSyncAttempted) return;
+  postgresSyncAttempted = true;
+
+  try {
+    const pgData = await loadDataFromPostgres();
+    if (pgData && pgData.products && pgData.categories) {
+      // PostgreSQL has active data: hydrate in-memory cache
+      memoryDbCache = {
+        users: pgData.users || INITIAL_USERS,
+        categories: pgData.categories || INITIAL_CATEGORIES,
+        products: pgData.products || INITIAL_PRODUCTS,
+        orders: pgData.orders || INITIAL_ORDERS,
+        settings: pgData.settings || INITIAL_SETTINGS,
+        inventoryReceipts: pgData.inventoryReceipts || INITIAL_RECEIPTS,
+        inventoryLogs: pgData.inventoryLogs || INITIAL_INVENTORY_LOGS,
+      };
+      lastCacheTime = Date.now();
+      try {
+        fs.writeFileSync(DB_FILE, JSON.stringify(memoryDbCache, null, 2), 'utf-8');
+      } catch {}
+    } else {
+      // PostgreSQL is empty: seed it immediately with current local data
+      const current = initDb();
+      await saveAllToPostgres(current);
+    }
+  } catch (err) {
+    console.error('Failed to sync PostgreSQL, continuing with file store:', err);
+  }
+}
 
 // Ensure database file exists and is populated
 function initDb(): DatabaseSchema {
   const now = Date.now();
   if (memoryDbCache && now - lastCacheTime < CACHE_TTL_MS) {
     return memoryDbCache;
+  }
+
+  // Trigger non-blocking Postgres sync if configured and not yet attempted
+  if (isPostgresConfigured() && !postgresSyncAttempted) {
+    ensurePostgresSynced().catch(() => {});
   }
 
   if (!fs.existsSync(DATA_DIR)) {
@@ -180,6 +225,13 @@ function saveDb(data: DatabaseSchema): void {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
+
+  // Asynchronously persist to PostgreSQL in the background if configured
+  if (isPostgresConfigured()) {
+    saveAllToPostgres(data).catch((err) => {
+      console.error('PostgreSQL background persist error:', err);
+    });
+  }
 }
 
 export const db = {
@@ -800,5 +852,51 @@ export const db = {
     }
 
     return logs;
+  },
+
+  // --- DATABASE DIAGNOSTICS & POSTGRESQL SYNC ---
+  getDatabaseInfo: () => {
+    return {
+      provider: isPostgresConfigured() ? 'postgresql' : 'file',
+      isPostgres: isPostgresConfigured(),
+      maskedUrl: getMaskedPostgresUrl(),
+      storagePath: DB_FILE,
+    };
+  },
+
+  syncToPostgres: async () => {
+    if (!isPostgresConfigured()) {
+      return { success: false, message: 'Chưa cấu hình DATABASE_URL' };
+    }
+    const current = initDb();
+    const ok = await saveAllToPostgres(current);
+    return {
+      success: ok,
+      message: ok ? 'Đồng bộ toàn bộ dữ liệu lên PostgreSQL thành công!' : 'Đồng bộ thất bại',
+    };
+  },
+
+  syncFromPostgres: async () => {
+    if (!isPostgresConfigured()) {
+      return { success: false, message: 'Chưa cấu hình DATABASE_URL' };
+    }
+    const pgData = await loadDataFromPostgres();
+    if (!pgData) {
+      return { success: false, message: 'Bảng didi_store trên PostgreSQL chưa có dữ liệu' };
+    }
+    memoryDbCache = {
+      users: pgData.users || INITIAL_USERS,
+      categories: pgData.categories || INITIAL_CATEGORIES,
+      products: pgData.products || INITIAL_PRODUCTS,
+      orders: pgData.orders || INITIAL_ORDERS,
+      settings: pgData.settings || INITIAL_SETTINGS,
+      inventoryReceipts: pgData.inventoryReceipts || INITIAL_RECEIPTS,
+      inventoryLogs: pgData.inventoryLogs || INITIAL_INVENTORY_LOGS,
+    };
+    lastCacheTime = Date.now();
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(memoryDbCache, null, 2), 'utf-8');
+    } catch {}
+    return { success: true, message: 'Đã tải dữ liệu mới nhất từ PostgreSQL về máy chủ!' };
   },
 };
