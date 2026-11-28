@@ -63,6 +63,8 @@ export function OrderNotificationProvider({ children }: { children: React.ReactN
   const isFirstLoadRef = useRef<boolean>(true);
   const dismissTimerRef = useRef<NodeJS.Timeout | null>(null);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const currentVersionRef = useRef<string>('');
+  const lastActivityRef = useRef<number>(Date.now());
 
   // Initialize HTML5 Audio and pre-unlock on first user interaction
   useEffect(() => {
@@ -152,77 +154,173 @@ export function OrderNotificationProvider({ children }: { children: React.ReactN
     }
   }, []);
 
-  // Poll orders API
+  // Trigger notification for a new order
+  const triggerNewOrderAlert = useCallback(
+    (order: Order) => {
+      setLatestOrder(order);
+      setPendingCount((prev) => Math.max(prev, 1));
+      if (soundEnabled) {
+        playNotificationSound();
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('didi_new_order', { detail: order }));
+      }
+      if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = setTimeout(() => {
+        setLatestOrder(null);
+      }, 12000);
+    },
+    [soundEnabled, playNotificationSound]
+  );
+
+  // Poll lightweight sync endpoint with ETag & 304 Not Modified
   const fetchOrdersCheck = useCallback(async () => {
     try {
-      const res = await fetch('/api/orders');
-      if (!res.ok) return;
-      const orders: Order[] = await res.json();
+      const v = currentVersionRef.current;
+      const url = v ? `/api/orders/sync?v=${encodeURIComponent(v)}` : '/api/orders/sync';
+      const headers: Record<string, string> = {};
+      if (v) {
+        headers['If-None-Match'] = `"${v}"`;
+      }
 
-      // Calculate pending count
-      const pending = orders.filter((o) => o.orderStatus === 'pending');
-      setPendingCount(pending.length);
+      const res = await fetch(url, { headers });
 
-      if (isFirstLoadRef.current) {
-        // First load: just memorize existing order IDs
-        orders.forEach((o) => knownOrderIdsRef.current.add(o.id));
-        isFirstLoadRef.current = false;
+      // 304: Nothing changed on server, 0 byte transfer & 0 re-renders
+      if (res.status === 304) {
         return;
       }
 
-      // Check for genuinely new orders
-      const newOrders = orders.filter((o) => !knownOrderIdsRef.current.has(o.id));
-      if (newOrders.length > 0) {
-        // Update known IDs
-        newOrders.forEach((o) => knownOrderIdsRef.current.add(o.id));
+      if (!res.ok) return;
 
-        // Get the latest new order
-        const newest = newOrders[0];
-        setLatestOrder(newest);
+      const data = await res.json();
+      if (!data) return;
 
-        // Play sound if enabled
-        if (soundEnabled) {
-          playNotificationSound();
+      if (data.version) {
+        currentVersionRef.current = data.version;
+      }
+
+      if (typeof data.pendingCount === 'number') {
+        setPendingCount(data.pendingCount);
+      }
+
+      if (data.latestPending) {
+        const lp = data.latestPending;
+        const isNew = !knownOrderIdsRef.current.has(lp.id);
+        knownOrderIdsRef.current.add(lp.id);
+
+        if (isFirstLoadRef.current) {
+          isFirstLoadRef.current = false;
+        } else if (isNew) {
+          triggerNewOrderAlert(lp);
         }
-
-        // Dispatch window event so orders page or POS page can auto-refresh
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('didi_new_order', { detail: newest }));
-        }
-
-        // Auto dismiss after 12 seconds
-        if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
-        dismissTimerRef.current = setTimeout(() => {
-          setLatestOrder(null);
-        }, 12000);
+      } else {
+        isFirstLoadRef.current = false;
       }
     } catch (err) {
-      console.error('Error checking new orders:', err);
+      console.error('Error in orders sync check:', err);
     }
-  }, [soundEnabled]);
+  }, [triggerNewOrderAlert]);
 
-  // Set up polling interval every 6 seconds
+  // Set up smart polling + instant cross-tab sync
   useEffect(() => {
+    // 1. Initial check
     fetchOrdersCheck();
 
-    const interval = setInterval(() => {
-      fetchOrdersCheck();
-    }, 6000);
+    // 2. Instant cross-tab sync via BroadcastChannel (0 network requests)
+    let bc: BroadcastChannel | null = null;
+    try {
+      bc = new BroadcastChannel('didi_order_channel');
+      bc.onmessage = (event) => {
+        if (event.data?.type === 'new_order_created' && event.data?.order) {
+          const newOrd = event.data.order;
+          if (!knownOrderIdsRef.current.has(newOrd.id)) {
+            knownOrderIdsRef.current.add(newOrd.id);
+            triggerNewOrderAlert(newOrd);
+          }
+        } else if (event.data?.type === 'order_status_updated') {
+          fetchOrdersCheck();
+        }
+      };
+    } catch {}
 
-    // Also check when tab regains focus
+    // 3. Instant cross-tab sync via localStorage storage event (0 network requests)
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'didi_new_order_event' && e.newValue) {
+        try {
+          const info = JSON.parse(e.newValue);
+          if (info?.order && !knownOrderIdsRef.current.has(info.order.id)) {
+            knownOrderIdsRef.current.add(info.order.id);
+            triggerNewOrderAlert(info.order);
+          }
+        } catch {}
+      } else if (e.key === 'didi_last_order_update') {
+        fetchOrdersCheck();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    // 4. Smart adaptive polling:
+    // - 15s interval while active
+    // - 30s interval when idle (> 90s without user interaction)
+    // - PAUSED completely (0 requests) when tab is hidden!
+    let intervalTimer: NodeJS.Timeout | null = null;
+
+    const startTimer = (intervalMs: number) => {
+      if (intervalTimer) clearInterval(intervalTimer);
+      intervalTimer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          // Check idle time
+          const isIdle = Date.now() - lastActivityRef.current > 90000;
+          if (isIdle && intervalMs < 30000) {
+            startTimer(30000);
+            return;
+          }
+          fetchOrdersCheck();
+        }
+      }, intervalMs);
+    };
+
+    startTimer(15000);
+
+    // Track user activity to reset backoff
+    const markActivity = () => {
+      const wasIdle = Date.now() - lastActivityRef.current > 90000;
+      lastActivityRef.current = Date.now();
+      if (wasIdle && document.visibilityState === 'visible') {
+        startTimer(15000);
+        fetchOrdersCheck();
+      }
+    };
+
+    window.addEventListener('mousemove', markActivity, { passive: true });
+    window.addEventListener('keydown', markActivity, { passive: true });
+    window.addEventListener('click', markActivity, { passive: true });
+
+    // Handle tab visibility (pause when hidden, resume & check immediately when visible)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         fetchOrdersCheck();
+        startTimer(15000);
+      } else {
+        if (intervalTimer) {
+          clearInterval(intervalTimer);
+          intervalTimer = null;
+        }
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      clearInterval(interval);
+      if (bc) bc.close();
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('mousemove', markActivity);
+      window.removeEventListener('keydown', markActivity);
+      window.removeEventListener('click', markActivity);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (intervalTimer) clearInterval(intervalTimer);
       if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
     };
-  }, [fetchOrdersCheck]);
+  }, [fetchOrdersCheck, triggerNewOrderAlert]);
 
   const formatPrice = (val: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);

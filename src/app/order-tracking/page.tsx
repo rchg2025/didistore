@@ -167,7 +167,7 @@ function OrderTrackingContent() {
             fetchOrders(q, true);
           }
         }
-      }, 4000); // 4 seconds lightweight ETag check
+      }, 15000); // 15 seconds lightweight ETag check (304 Not Modified when unchanged)
     };
 
     if (!allFinished && activeQueryRef.current) {

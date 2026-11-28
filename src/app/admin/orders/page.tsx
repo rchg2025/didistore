@@ -30,6 +30,7 @@ import { Order, OrderStatus, PaymentStatus, User } from '@/lib/types';
 import Image from 'next/image';
 import Pagination from '@/components/Pagination';
 import SmartSelect from '@/components/SmartSelect';
+import OrderInvoiceModal from '@/components/OrderInvoiceModal';
 import { useOrderNotification } from '@/context/OrderNotificationContext';
 
 const STATUS_TABS: { key: string; label: string }[] = [
@@ -62,6 +63,9 @@ function OrdersContent() {
   // Delete Order confirmation modal
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Print Order Invoice Modal
+  const [orderToPrint, setOrderToPrint] = useState<Order | null>(null);
 
   // Check auth user
   useEffect(() => {
@@ -590,6 +594,16 @@ function OrdersContent() {
                             <Eye className="w-3.5 h-3.5" />
                             <span>Chi tiết</span>
                           </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOrderToPrint(ord);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition"
+                            title="In hóa đơn"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
                           {isAdmin && (
                             <button
                               onClick={(e) => {
@@ -676,6 +690,17 @@ function OrdersContent() {
                   <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-50">
                     <span>{new Date(ord.createdAt).toLocaleDateString('vi-VN')} {new Date(ord.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOrderToPrint(ord);
+                        }}
+                        className="text-slate-500 hover:text-slate-800 p-1"
+                        title="In hóa đơn"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                      </button>
                       {isAdmin && (
                         <button
                           type="button"
@@ -870,7 +895,7 @@ function OrdersContent() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => setOrderToPrint(selectedOrder)}
                   className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition"
                 >
                   <Printer className="w-4 h-4" />
@@ -927,6 +952,14 @@ function OrdersContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Printable Invoice Modal with Store Config & Tracking QR Code */}
+      {orderToPrint && (
+        <OrderInvoiceModal
+          order={orderToPrint}
+          onClose={() => setOrderToPrint(null)}
+        />
       )}
     </div>
   );

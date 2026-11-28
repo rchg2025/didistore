@@ -86,6 +86,21 @@ export default function CartPage() {
       setVietQrUrl(data.vietQrUrl);
       clearCart();
 
+      // Instant 0ms cross-tab notification to Admin screens (0 network requests)
+      if (typeof window !== 'undefined' && data.order) {
+        try {
+          const bc = new BroadcastChannel('didi_order_channel');
+          bc.postMessage({ type: 'new_order_created', order: data.order });
+          bc.close();
+        } catch {}
+        try {
+          localStorage.setItem(
+            'didi_new_order_event',
+            JSON.stringify({ order: data.order, time: Date.now() })
+          );
+        } catch {}
+      }
+
       if (paymentMethod === 'banking' && data.vietQrUrl) {
         setShowQrModal(true);
       }

@@ -16,9 +16,10 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { Category, Product, OrderItem, PaymentMethod } from '@/lib/types';
+import { Category, Product, OrderItem, PaymentMethod, Order } from '@/lib/types';
 import VietQRModal from '@/components/VietQRModal';
 import SmartSelect from '@/components/SmartSelect';
+import OrderInvoiceModal from '@/components/OrderInvoiceModal';
 import { useSettings } from '@/context/SettingsContext';
 
 export default function PosPage() {
@@ -40,6 +41,7 @@ export default function PosPage() {
   // Result state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<any>(null);
+  const [orderToPrint, setOrderToPrint] = useState<Order | null>(null);
   const [vietQrUrl, setVietQrUrl] = useState<string>('');
   const [showQrModal, setShowQrModal] = useState(false);
   const invoiceRef = useRef<HTMLDivElement>(null);
@@ -138,7 +140,23 @@ export default function PosPage() {
       if (!res.ok) throw new Error(data.error);
 
       setCreatedOrder(data.order);
+      setOrderToPrint(data.order);
       setVietQrUrl(data.vietQrUrl);
+
+      // Instant cross-tab sync to Admin tabs (0 requests)
+      if (typeof window !== 'undefined' && data.order) {
+        try {
+          const bc = new BroadcastChannel('didi_order_channel');
+          bc.postMessage({ type: 'new_order_created', order: data.order });
+          bc.close();
+        } catch {}
+        try {
+          localStorage.setItem(
+            'didi_new_order_event',
+            JSON.stringify({ order: data.order, time: Date.now() })
+          );
+        } catch {}
+      }
 
       // Refresh product stock
       const prodsRes = await fetch('/api/products?available=true');
@@ -524,7 +542,7 @@ export default function PosPage() {
               {createdOrder && (
                 <button
                   type="button"
-                  onClick={printInvoice}
+                  onClick={() => setOrderToPrint(createdOrder)}
                   className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2"
                 >
                   <Printer className="w-4 h-4" />
@@ -536,58 +554,12 @@ export default function PosPage() {
         </div>
       </div>
 
-      {/* Printable Invoice (Hidden on screen, shown when printed) */}
-      {createdOrder && (
-        <div id="printable-invoice" ref={invoiceRef} className="hidden print:block p-8 max-w-sm mx-auto text-xs font-mono space-y-3">
-          <div className="text-center space-y-1 border-b pb-3">
-            <h2 className="font-bold text-base uppercase">{settings.storeName || 'DiDi STORE'}</h2>
-            <p className="text-[10px]">Đ/c: {settings.address || '128 Hoa Sứ, P.7, Q.Phú Nhuận, TP.HCM'}</p>
-            <p className="text-[10px]">Hotline: {settings.hotline || '0988.123.456'}</p>
-            <p className="font-bold pt-1">PHIẾU THANH TOÁN TẠI QUẦY</p>
-            <p className="text-[10px]">Mã đơn: #{createdOrder.code}</p>
-            <p className="text-[10px]">Thời gian: {new Date(createdOrder.createdAt).toLocaleString('vi-VN')}</p>
-          </div>
-
-          <div className="space-y-1 border-b py-2 text-[11px]">
-            <p>Khách hàng: {createdOrder.customerName}</p>
-            <p>SĐT: {createdOrder.customerPhone}</p>
-            <p>Thu ngân: {createdOrder.createdBy?.name || 'Nhân viên bán hàng'}</p>
-          </div>
-
-          <div className="space-y-1 border-b py-2 text-[11px]">
-            {createdOrder.items.map((it: any, idx: number) => (
-              <div key={idx} className="flex justify-between">
-                <span>{it.productName} × {it.quantity}</span>
-                <span>{formatPrice(it.subtotal)}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-1 pt-2 font-bold text-[11px]">
-            <div className="flex justify-between">
-              <span>Tổng tiền hàng:</span>
-              <span>{formatPrice(createdOrder.totalAmount)}</span>
-            </div>
-            {createdOrder.discountAmount > 0 && (
-              <div className="flex justify-between">
-                <span>Giảm giá:</span>
-                <span>-{formatPrice(createdOrder.discountAmount)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-sm pt-1 border-t">
-              <span>THANH TOÁN:</span>
-              <span>{formatPrice(createdOrder.finalAmount)}</span>
-            </div>
-            <p className="text-[10px] font-normal pt-1">
-              Hình thức: {createdOrder.paymentMethod === 'banking' ? 'Chuyển khoản VietQR' : 'Tiền mặt'} (Đã thanh toán)
-            </p>
-          </div>
-
-          <div className="text-center pt-4 text-[10px] text-slate-500">
-            <p>Cảm ơn quý khách và hẹn gặp lại!</p>
-            <p>didistore.vn</p>
-          </div>
-        </div>
+      {/* Printable Invoice Modal with Store Config & Tracking QR Code */}
+      {orderToPrint && (
+        <OrderInvoiceModal
+          order={orderToPrint}
+          onClose={() => setOrderToPrint(null)}
+        />
       )}
 
       {/* VietQR Modal if banking selected */}
