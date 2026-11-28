@@ -50,10 +50,7 @@ export default function CartPage() {
       return;
     }
 
-    if (!customerName.trim()) {
-      setErrorMsg('Vui lòng nhập tên của bạn hoặc số bàn để nhân viên gọi nhận món.');
-      return;
-    }
+    const finalCustomerName = customerName.trim() || 'Khách lẻ';
 
     setIsSubmitting(true);
 
@@ -62,7 +59,7 @@ export default function CartPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerName: customerName.trim(),
+          customerName: finalCustomerName,
           customerPhone: customerPhone.trim() || 'Tại quầy',
           customerAddress: 'Dùng tại chỗ / Nhận tại quầy DiDi Store',
           notes: notes.trim(),
@@ -330,12 +327,11 @@ export default function CartPage() {
                 <div className="space-y-3 text-xs">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Tên của bạn / Tên gọi nhận món <span className="text-rose-500">*</span>
+                      Tên của bạn / Tên gọi nhận món <span className="text-slate-400 font-normal text-[11px]">(tùy chọn)</span>
                     </label>
                     <input
                       type="text"
-                      required
-                      placeholder="VD: Vy, Bảo, Bàn 03..."
+                      placeholder="VD: Vy, Bảo, Bàn 03... (để trống mặc định là: Khách lẻ)"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 text-slate-800 font-medium"

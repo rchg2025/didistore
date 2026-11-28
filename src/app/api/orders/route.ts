@@ -38,9 +38,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const user = getCurrentUserFromReq(req);
 
-    if (!body.customerName || !body.customerPhone || !body.items || body.items.length === 0) {
+    const customerName = body.customerName?.trim() || 'Khách lẻ';
+    const customerPhone = body.customerPhone?.trim() || 'Tại quầy';
+
+    if (!body.items || body.items.length === 0) {
       return NextResponse.json(
-        { error: 'Vui lòng cung cấp đầy đủ tên, số điện thoại và danh sách sản phẩm' },
+        { error: 'Vui lòng cung cấp danh sách sản phẩm cần đặt' },
         { status: 400 }
       );
     }
@@ -76,8 +79,8 @@ export async function POST(req: NextRequest) {
     const isPos = body.channel === 'pos';
 
     const newOrder = db.createOrder({
-      customerName: body.customerName.trim(),
-      customerPhone: body.customerPhone?.trim() || 'Tại quầy',
+      customerName,
+      customerPhone,
       customerAddress: body.customerAddress?.trim() || 'Dùng tại chỗ / Nhận tại quầy DiDi Store',
       notes: body.notes?.trim() || '',
       items: body.items,
