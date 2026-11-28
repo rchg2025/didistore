@@ -94,6 +94,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Restore collapsed state from localStorage on desktop
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('didi_admin_sidebar_collapsed');
+      if (saved !== null) {
+        setCollapsed(saved === 'true');
+      }
+    } catch {}
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('didi_admin_sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // If on login page, skip admin layout frame
   const isLoginPage = pathname === '/admin/login';
@@ -164,42 +185,86 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-slate-100 flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 bg-slate-900 text-slate-300 flex-col shrink-0 border-r border-slate-800">
+      <aside
+        className={`hidden lg:flex ${
+          collapsed ? 'lg:w-20' : 'lg:w-64'
+        } bg-slate-900 text-slate-300 flex-col shrink-0 border-r border-slate-800 transition-all duration-300 ease-in-out select-none`}
+      >
         {/* Brand */}
-        <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white font-bold shadow-md shadow-orange-500/20">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="font-black text-white text-base leading-tight">DiDi Admin</h2>
-            <p className="text-[10px] text-slate-400 font-medium">Hệ Thống Quản Lý RBAC</p>
-          </div>
+        <div
+          className={`p-4 border-b border-slate-800 flex items-center ${
+            collapsed ? 'justify-center' : 'justify-between'
+          } gap-2.5 transition-all duration-300`}
+        >
+          <Link href="/admin" className="flex items-center gap-3 group min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white font-bold shadow-md shadow-orange-500/20 shrink-0 group-hover:scale-105 transition-transform">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 transition-opacity duration-200">
+                <h2 className="font-black text-white text-base leading-tight truncate">DiDi Admin</h2>
+                <p className="text-[10px] text-slate-400 font-medium truncate">Hệ Thống Quản Lý RBAC</p>
+              </div>
+            )}
+          </Link>
+
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition"
+              title="Thu gọn thanh menu"
+              aria-label="Thu gọn thanh menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Current User Role Info Badge */}
-        <div className="p-4 mx-3 my-3 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-bold uppercase overflow-hidden shrink-0">
+        {collapsed ? (
+          <div className="my-3 mx-2 p-2 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex flex-col items-center justify-center group relative cursor-pointer" title={`${user.fullName} (${roleInfo.label})`}>
+            <div className="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-bold uppercase overflow-hidden shrink-0 ring-2 ring-orange-500/40">
               {user.avatar ? (
                 <img src={user.avatar} alt={user.fullName} className="w-full h-full object-cover" />
               ) : (
                 user.fullName.charAt(0)
               )}
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
-              <span className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${roleInfo.color}`}>
-                {roleInfo.label.split(' ')[0]}
-              </span>
+            <span className="mt-1 text-[8px] font-black uppercase text-orange-400 truncate max-w-[56px]">
+              {roleInfo.label.split(' ')[0]}
+            </span>
+            {/* Popover tooltip */}
+            <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-slate-950 text-white text-[11px] font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+              <p className="font-bold">{user.fullName}</p>
+              <p className="text-[10px] text-orange-400">{roleInfo.label}</p>
             </div>
           </div>
-          <p className="text-[10px] text-slate-400 leading-tight">
-            {roleInfo.desc}
-          </p>
-        </div>
+        ) : (
+          <div className="p-4 mx-3 my-3 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-1.5 transition-all duration-300">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-bold uppercase overflow-hidden shrink-0">
+                {user.avatar ? (
+                  <img src={user.avatar} alt={user.fullName} className="w-full h-full object-cover" />
+                ) : (
+                  user.fullName.charAt(0)
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
+                <span className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${roleInfo.color}`}>
+                  {roleInfo.label.split(' ')[0]}
+                </span>
+              </div>
+            </div>
+            <p className="text-[10px] text-slate-400 leading-tight">
+              {roleInfo.desc}
+            </p>
+          </div>
+        )}
 
         {/* Navigation list */}
-        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-2.5 py-2 space-y-1 overflow-y-auto overflow-x-hidden">
           {allowedNavItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
@@ -208,36 +273,61 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                title={collapsed ? item.title : undefined}
+                className={`flex items-center ${
+                  collapsed ? 'justify-center px-0 py-3' : 'gap-3 px-3.5 py-2.5'
+                } rounded-xl text-xs font-bold transition-all group relative ${
                   isActive
                     ? 'bg-orange-500 text-white shadow-md shadow-orange-500/25'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.title}</span>
+                <Icon className="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
+                {!collapsed && <span className="truncate">{item.title}</span>}
+                {/* Popover tooltip on collapsed hover */}
+                {collapsed && (
+                  <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-slate-950 text-white text-[11px] font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                    {item.title}
+                  </div>
+                )}
               </Link>
             );
           })}
         </nav>
 
         {/* Footer Actions */}
-        <div className="p-3 border-t border-slate-800 space-y-1">
+        <div className="p-2.5 border-t border-slate-800 space-y-1">
           <Link
             href="/"
             target="_blank"
-            className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition"
+            title={collapsed ? "Mở Trang Khách Hàng ↗" : undefined}
+            className={`flex items-center ${
+              collapsed ? 'justify-center p-2.5' : 'gap-2 px-3 py-2'
+            } text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition group relative`}
           >
-            <Store className="w-4 h-4" />
-            <span>Mở Trang Khách Hàng ↗</span>
+            <Store className="w-4 h-4 shrink-0" />
+            {!collapsed && <span>Mở Trang Khách Hàng ↗</span>}
+            {collapsed && (
+              <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-slate-950 text-white text-[11px] font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                Mở Trang Khách Hàng ↗
+              </div>
+            )}
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 rounded-xl transition"
+            title={collapsed ? "Đăng xuất tài khoản" : undefined}
+            className={`w-full flex items-center ${
+              collapsed ? 'justify-center p-2.5' : 'gap-2 px-3 py-2'
+            } text-xs font-medium text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 rounded-xl transition group relative`}
           >
-            <LogOut className="w-4 h-4" />
-            <span>Đăng xuất tài khoản</span>
+            <LogOut className="w-4 h-4 shrink-0" />
+            {!collapsed && <span>Đăng xuất tài khoản</span>}
+            {collapsed && (
+              <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-slate-950 text-rose-300 text-[11px] font-semibold rounded-lg shadow-xl border border-rose-900/40 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                Đăng xuất tài khoản
+              </div>
+            )}
           </button>
         </div>
       </aside>
@@ -247,12 +337,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Top Header */}
         <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
+            {/* Slidebar Menu Toggle Button (Hamburger icon like storefront) */}
             <button
-              onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                  setMobileSidebarOpen(!mobileSidebarOpen);
+                } else {
+                  toggleCollapsed();
+                }
+              }}
+              className="p-2 rounded-xl text-slate-700 hover:text-orange-600 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 transition active:scale-95 shadow-2xs flex items-center justify-center cursor-pointer"
+              title={collapsed ? "Mở rộng thanh slidebar menu" : "Thu gọn thanh slidebar menu"}
+              aria-label="Thu phóng slidebar menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5 text-slate-700" />
             </button>
+
             <div className="text-xs text-slate-500 font-medium hidden sm:block">
               Vai trò hiện tại:{' '}
               <span className={`px-2 py-0.5 rounded font-black uppercase text-[10px] ${roleInfo.color}`}>
