@@ -1,0 +1,27 @@
+{
+  "name": "DiDi Store - Tượng, Đất Nặn, Nước Uống, Nước Hoa & Đồ Ăn Vặt",
+  "short_name": "DiDi Store",
+  "description": "Menu gọi món tại quầy và tại chỗ DiDi Store: Tượng thạch cao tô màu, đất sét nặn, trà sữa, nước hoa và đồ ăn vặt.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-icon",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
