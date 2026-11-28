@@ -20,11 +20,16 @@ import {
   Calendar,
   RotateCcw,
   ArrowUpDown,
+  RefreshCw,
+  Volume2,
+  VolumeX,
+  Bell,
 } from 'lucide-react';
 import { Order, OrderStatus, PaymentStatus } from '@/lib/types';
 import Image from 'next/image';
 import Pagination from '@/components/Pagination';
 import SmartSelect from '@/components/SmartSelect';
+import { useOrderNotification } from '@/context/OrderNotificationContext';
 
 const STATUS_TABS: { key: string; label: string }[] = [
   { key: 'all', label: 'Tất cả đơn' },
@@ -39,6 +44,7 @@ const STATUS_TABS: { key: string; label: string }[] = [
 function OrdersContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get('status') || 'all';
+  const { pendingCount, soundEnabled, toggleSound } = useOrderNotification();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedStatus, setSelectedStatus] = useState(initialStatus);
@@ -75,6 +81,15 @@ function OrdersContent() {
 
   useEffect(() => {
     fetchOrders();
+
+    // Listen to new order event to auto-refresh orders list
+    const handleNewOrder = () => {
+      fetchOrders();
+    };
+    window.addEventListener('didi_new_order', handleNewOrder);
+    return () => {
+      window.removeEventListener('didi_new_order', handleNewOrder);
+    };
   }, [selectedStatus]);
 
   const formatPrice = (val: number) => {
@@ -248,12 +263,44 @@ function OrdersContent() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-            Quản Lý Đơn Hàng
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+            <span>Quản Lý Đơn Hàng</span>
+            {pendingCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-500 text-white animate-pulse flex items-center gap-1 shadow-sm">
+                <Bell className="w-3.5 h-3.5" />
+                {pendingCount} đơn mới
+              </span>
+            )}
           </h1>
           <p className="text-xs text-slate-500">
-            Xem, xác nhận, cập nhật trạng thái giao hàng và in hóa đơn cho khách
+            Xem, xác nhận, cập nhật trạng thái đơn hàng và in hóa đơn cho khách
           </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleSound}
+            className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+              soundEnabled
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+            }`}
+            title="Bật/Tắt chuông báo khi có đơn mới"
+          >
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-600" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{soundEnabled ? 'Chuông: Bật' : 'Chuông: Tắt'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={fetchOrders}
+            className="px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition flex items-center gap-1.5 shadow-2xs active:scale-95"
+            title="Tải lại danh sách đơn hàng"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-orange-500' : 'text-slate-500'}`} />
+            <span>Làm mới</span>
+          </button>
         </div>
       </div>
 
@@ -337,20 +384,35 @@ function OrdersContent() {
 
         {/* Row 2: Status Tabs on 1 line */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar pt-2 border-t border-slate-100">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setSelectedStatus(tab.key)}
-              className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap active:scale-95 ${
-                selectedStatus === tab.key
-                  ? 'bg-orange-500 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {STATUS_TABS.map((tab) => {
+            const isPendingTab = tab.key === 'pending';
+            const badge = isPendingTab ? pendingCount : 0;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setSelectedStatus(tab.key)}
+                className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap active:scale-95 flex items-center gap-1.5 ${
+                  selectedStatus === tab.key
+                    ? 'bg-orange-500 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {badge > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                      selectedStatus === tab.key
+                        ? 'bg-white text-orange-600'
+                        : 'bg-rose-500 text-white animate-pulse'
+                    }`}
+                  >
+                    {badge > 99 ? '99+' : badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 

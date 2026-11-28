@@ -19,10 +19,14 @@ import {
   CreditCard,
   ShieldCheck,
   Boxes,
+  Bell,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { User, UserRole } from '@/lib/types';
 import { hasPermission, ROLE_LABELS } from '@/lib/permissions';
 import { useSettings } from '@/context/SettingsContext';
+import { OrderNotificationProvider, useOrderNotification } from '@/context/OrderNotificationContext';
 
 interface NavItem {
   title: string;
@@ -90,8 +94,22 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  if (pathname === '/admin/login') {
+    return <>{children}</>;
+  }
+
+  return (
+    <OrderNotificationProvider>
+      <AdminLayoutContent>{children}</AdminLayoutContent>
+    </OrderNotificationProvider>
+  );
+}
+
+function AdminLayoutContent({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const router = useRouter();
   const { settings } = useSettings();
+  const { pendingCount, soundEnabled, toggleSound } = useOrderNotification();
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,15 +136,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     });
   };
 
-  // If on login page, skip admin layout frame
-  const isLoginPage = pathname === '/admin/login';
-
   useEffect(() => {
-    if (isLoginPage) {
-      setLoading(false);
-      return;
-    }
-
     async function checkAuth() {
       try {
         const res = await fetch('/api/auth/me');
@@ -144,7 +154,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     }
     checkAuth();
-  }, [pathname, isLoginPage, router]);
+  }, [pathname, router]);
 
   const handleLogout = async () => {
     try {
@@ -155,10 +165,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       console.error('Logout error:', err);
     }
   };
-
-  if (isLoginPage) {
-    return <>{children}</>;
-  }
 
   if (loading) {
     return (
@@ -274,6 +280,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {allowedNavItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
+            const isOrdersItem = item.href === '/admin/orders';
 
             return (
               <Link
@@ -288,12 +295,29 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
-                {!collapsed && <span className="truncate">{item.title}</span>}
+                <div className="relative shrink-0 flex items-center justify-center">
+                  <Icon className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                  {collapsed && isOrdersItem && pendingCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center animate-bounce shadow-md">
+                      {pendingCount > 99 ? '99+' : pendingCount}
+                    </span>
+                  )}
+                </div>
+                {!collapsed && <span className="truncate flex-1">{item.title}</span>}
+                {!collapsed && isOrdersItem && pendingCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse shadow-xs shrink-0">
+                    {pendingCount > 99 ? '99+' : pendingCount}
+                  </span>
+                )}
                 {/* Popover tooltip on collapsed hover */}
                 {collapsed && (
-                  <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-slate-950 text-white text-[11px] font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                    {item.title}
+                  <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-slate-950 text-white text-[11px] font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 flex items-center gap-2">
+                    <span>{item.title}</span>
+                    {isOrdersItem && pendingCount > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                        {pendingCount}
+                      </span>
+                    )}
                   </div>
                 )}
               </Link>
@@ -368,10 +392,40 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Real-time Order Notification Bell */}
+            <Link
+              href="/admin/orders?status=pending"
+              className="relative p-2 rounded-xl text-slate-700 hover:text-orange-600 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 transition"
+              title="Đơn hàng chờ xử lý"
+            >
+              <Bell className="w-4 h-4" />
+              {pendingCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center animate-bounce shadow-md">
+                  {pendingCount > 99 ? '99+' : pendingCount}
+                </span>
+              )}
+            </Link>
+
+            {/* Audio Alert Chime Toggle */}
+            <button
+              type="button"
+              onClick={toggleSound}
+              className={`p-2 rounded-xl border transition flex items-center gap-1.5 text-xs font-semibold ${
+                soundEnabled
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-slate-100 text-slate-400 border-slate-200 hover:bg-slate-200'
+              }`}
+              title={soundEnabled ? 'Chuông báo đơn mới: BẬT (bấm để tắt)' : 'Chuông báo đơn mới: TẮT (bấm để bật)'}
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
+              <span className="hidden sm:inline">{soundEnabled ? 'Chuông Bật' : 'Chuông Tắt'}</span>
+            </button>
+
             <Link
               href="/"
-              className="text-xs font-semibold text-orange-600 hover:bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200 transition"
+              target="_blank"
+              className="text-xs font-semibold text-orange-600 hover:bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200 transition hidden sm:inline-flex"
             >
               Xem Cửa Hàng
             </Link>
@@ -432,6 +486,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               {allowedNavItems.map((item) => {
                 const isActive = pathname === item.href;
                 const Icon = item.icon;
+                const isOrdersItem = item.href === '/admin/orders';
                 return (
                   <Link
                     key={item.href}
@@ -443,8 +498,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         : 'text-slate-400 hover:text-white hover:bg-slate-800'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
-                    <span>{item.title}</span>
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="flex-1">{item.title}</span>
+                    {isOrdersItem && pendingCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
+                        {pendingCount > 99 ? '99+' : pendingCount}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
