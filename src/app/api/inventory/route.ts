@@ -3,6 +3,9 @@ import { db } from '@/lib/db';
 import { getCurrentUserFromReq } from '@/lib/auth';
 import { hasPermission } from '@/lib/permissions';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentUserFromReq(req);

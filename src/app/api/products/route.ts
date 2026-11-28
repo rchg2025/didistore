@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
   const categoryId = searchParams.get('categoryId') || undefined;

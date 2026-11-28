@@ -49,8 +49,8 @@ export default function AdminSettingsPage() {
   // Form states for SMTP
   const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
   const [smtpPort, setSmtpPort] = useState(465);
-  const [smtpSenderName, setSmtpSenderName] = useState('Hệ thống Soạn Giáo án điện tử');
-  const [smtpUser, setSmtpUser] = useState('chuyendoiso@nsgpc.edu.vn');
+  const [smtpSenderName, setSmtpSenderName] = useState('DiDi Store');
+  const [smtpUser, setSmtpUser] = useState('');
   const [smtpAppPassword, setSmtpAppPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -140,7 +140,7 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     async function loadSettings() {
       try {
-        const res = await fetch('/api/settings');
+        const res = await fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data: StoreSetting = await res.json();
           setSettings(data);
@@ -167,8 +167,8 @@ export default function AdminSettingsPage() {
           if (data.smtp) {
             setSmtpHost(data.smtp.host || 'smtp.gmail.com');
             setSmtpPort(data.smtp.port || 465);
-            setSmtpSenderName(data.smtp.senderName || 'Hệ thống Soạn Giáo án điện tử');
-            setSmtpUser(data.smtp.user || 'chuyendoiso@nsgpc.edu.vn');
+            setSmtpSenderName(data.smtp.senderName || 'DiDi Store');
+            setSmtpUser(data.smtp.user || '');
             setSmtpAppPassword(data.smtp.appPassword || '');
           }
         }
@@ -283,6 +283,15 @@ export default function AdminSettingsPage() {
       });
 
       if (!res.ok) throw new Error('Không thể lưu cấu hình SMTP');
+      const updated = await res.json();
+      setSettings(updated);
+      if (updated.smtp) {
+        setSmtpHost(updated.smtp.host || 'smtp.gmail.com');
+        setSmtpPort(updated.smtp.port || 465);
+        setSmtpSenderName(updated.smtp.senderName || 'DiDi Store');
+        setSmtpUser(updated.smtp.user || '');
+        setSmtpAppPassword(updated.smtp.appPassword || '');
+      }
       showSuccessBanner('Đã lưu cấu hình SMTP Gmail thành công!');
     } catch (err: any) {
       alert(err.message || 'Lỗi khi lưu SMTP');

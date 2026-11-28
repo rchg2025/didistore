@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 // GET orders:
 // 1. Guests: can track orders if ?phone=... or ?code=... is supplied
 // 2. Staff/Manager/Admin: can view all orders, filter by status, search

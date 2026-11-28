@@ -3,6 +3,9 @@ import { db } from '@/lib/db';
 import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 import { testPostgresConnection, isPostgresConfigured, getMaskedPostgresUrl } from '@/lib/postgres';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   const user = await getCurrentUserFromReq(req);
   const auth = verifyPermission(user, 'manage_settings');

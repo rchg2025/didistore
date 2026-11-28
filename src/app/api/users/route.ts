@@ -3,6 +3,9 @@ import { db } from '@/lib/db';
 import { getCurrentUserFromReq, verifyPermission } from '@/lib/auth';
 import { UserRole } from '@/lib/types';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 // Staff Management - ADMIN ONLY
 export async function GET(req: NextRequest) {
   const user = await getCurrentUserFromReq(req);
