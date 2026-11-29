@@ -469,78 +469,86 @@ export default function AdminInventoryPage() {
 
       {/* Top Stats Overview Cards */}
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {/* Card 1: Tổng mã hàng & tồn */}
-          <div className="bg-white p-4.5 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
-              <span>TỔNG MÃ HÀNG (SKU)</span>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                <Boxes className="w-4 h-4" />
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+            <div>
+              <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-3">
+                <span className="tracking-wide uppercase">TỔNG MÃ HÀNG (SKU)</span>
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <Boxes className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">{stats.totalSkus}</span>
+                <span className="text-xs text-slate-500 font-medium">mã hàng</span>
               </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-slate-900">{stats.totalSkus}</span>
-              <span className="text-xs text-slate-500">mã hàng</span>
-            </div>
-            <div className="mt-2 text-xs text-slate-600 flex items-center gap-1">
+            <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 flex items-center justify-between">
               <span>Tổng số lượng:</span>
-              <span className="font-semibold text-blue-600">{stats.totalStockUnits.toLocaleString('vi-VN')} món</span>
+              <span className="font-bold text-blue-600">{stats.totalStockUnits.toLocaleString('vi-VN')} món</span>
             </div>
           </div>
 
           {/* Card 2: Giá trị vốn tồn kho */}
-          <div className="bg-white p-4.5 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
-              <span>GIÁ TRỊ VỐN TỒN KHO</span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <DollarSign className="w-4 h-4" />
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+            <div>
+              <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-3">
+                <span className="tracking-wide uppercase">GIÁ TRỊ VỐN TỒN KHO</span>
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
+                  <DollarSign className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600">
+                {stats.totalInventoryCost ? stats.totalInventoryCost.toLocaleString('vi-VN') + ' đ' : 'Bảo mật'}
               </div>
             </div>
-            <div className="text-2xl font-bold text-emerald-600">
-              {stats.totalInventoryCost ? stats.totalInventoryCost.toLocaleString('vi-VN') + ' đ' : 'Bảo mật'}
-            </div>
-            <div className="mt-2 text-xs text-slate-500 flex items-center gap-1">
+            <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
               <span>Bán lẻ dự kiến:</span>
-              <span className="font-semibold text-slate-700">{stats.totalInventoryRetail.toLocaleString('vi-VN')} đ</span>
+              <span className="font-bold text-slate-700">{stats.totalInventoryRetail.toLocaleString('vi-VN')} đ</span>
             </div>
           </div>
 
           {/* Card 3: Cảnh báo sắp hết / hết hàng */}
-          <div className="bg-white p-4.5 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
-              <span>CẢNH BÁO TỒN KHO</span>
-              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                <AlertTriangle className="w-4 h-4" />
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+            <div>
+              <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-3">
+                <span className="tracking-wide uppercase">CẢNH BÁO TỒN KHO</span>
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-red-600">{stats.outOfStockCount}</span>
+                <span className="text-xs text-red-500 font-semibold">hết hàng</span>
+                <span className="text-slate-300 mx-1">|</span>
+                <span className="text-2xl sm:text-3xl font-black text-amber-500">{stats.lowStockCount}</span>
+                <span className="text-xs text-amber-600 font-semibold">sắp hết</span>
               </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-red-600">{stats.outOfStockCount}</span>
-              <span className="text-xs text-red-500 font-medium">hết hàng</span>
-              <span className="text-slate-300">|</span>
-              <span className="text-2xl font-bold text-amber-500">{stats.lowStockCount}</span>
-              <span className="text-xs text-amber-600 font-medium">sắp hết (≤5)</span>
-            </div>
-            <div className="mt-2 text-xs text-emerald-600 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-emerald-600 flex items-center gap-1.5 font-medium">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{stats.wellStockedCount} món tồn dồi dào</span>
             </div>
           </div>
 
           {/* Card 4: Tổng phiếu nhập */}
-          <div className="bg-white p-4.5 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
-              <span>LỊCH SỬ NHẬP HÀNG</span>
-              <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
-                <FileText className="w-4 h-4" />
+          <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+            <div>
+              <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-3">
+                <span className="tracking-wide uppercase">LỊCH SỬ NHẬP HÀNG</span>
+                <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 border border-purple-100">
+                  <FileText className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-purple-700">{stats.totalReceiptsCount}</span>
+                <span className="text-xs text-slate-500 font-medium">phiếu nhập</span>
               </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-purple-700">{stats.totalReceiptsCount}</span>
-              <span className="text-xs text-slate-500">phiếu nhập</span>
-            </div>
-            <div className="mt-2 text-xs text-slate-500 flex items-center gap-1">
+            <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
               <span>Tổng chi phí nhập:</span>
-              <span className="font-semibold text-slate-700">{stats.totalReceiptsAmount.toLocaleString('vi-VN')} đ</span>
+              <span className="font-bold text-slate-700">{stats.totalReceiptsAmount.toLocaleString('vi-VN')} đ</span>
             </div>
           </div>
         </div>
@@ -1073,7 +1081,7 @@ export default function AdminInventoryPage() {
                   return (
                     <div
                       key={p.id}
-                      className={`p-4.5 rounded-2xl border transition shadow-sm bg-white ${
+                      className={`p-4 sm:p-5 rounded-2xl border transition shadow-sm bg-white ${
                         isZero ? 'border-red-200' : 'border-amber-200'
                       }`}
                     >
