@@ -689,6 +689,7 @@ export default function AdminInventoryPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 font-semibold text-xs uppercase border-b border-slate-200">
                     <tr>
+                      <th className="py-3.5 px-3 w-12 text-center">STT</th>
                       <th className="py-3.5 px-4">Sản Phẩm & Mã</th>
                       <th className="py-3.5 px-4">Danh Mục</th>
                       <th className="py-3.5 px-4 text-right">Giá Vốn</th>
@@ -702,25 +703,29 @@ export default function AdminInventoryPage() {
                   <tbody className="divide-y divide-slate-100">
                     {loading ? (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                        <td colSpan={9} className="py-12 text-center text-slate-400">
                           <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-orange-500" />
                           Đang tải dữ liệu tồn kho...
                         </td>
                       </tr>
                     ) : products.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                        <td colSpan={9} className="py-12 text-center text-slate-400">
                           <Boxes className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                           Không tìm thấy sản phẩm nào khớp với bộ lọc tìm kiếm.
                         </td>
                       </tr>
                     ) : (
-                      paginatedProducts.map((p) => {
+                      paginatedProducts.map((p, idx) => {
+                        const stt = (stockPage - 1) * stockPageSize + idx + 1;
                         const isOutOfStock = p.stock === 0;
                         const isLowStock = p.stock > 0 && p.stock <= 5;
 
                         return (
                           <tr key={p.id} className="hover:bg-slate-50/70 transition">
+                            <td className="py-3.5 px-3 text-center font-bold text-slate-400 font-mono text-xs">
+                              {stt}
+                            </td>
                             {/* Product Info */}
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-3">
@@ -869,6 +874,7 @@ export default function AdminInventoryPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 font-semibold text-xs uppercase border-b border-slate-200">
                     <tr>
+                      <th className="py-3.5 px-3 w-12 text-center">STT</th>
                       <th className="py-3.5 px-4">Mã Phiếu</th>
                       <th className="py-3.5 px-4">Ngày Nhập</th>
                       <th className="py-3.5 px-4">Nhà Cung Cấp</th>
@@ -882,13 +888,18 @@ export default function AdminInventoryPage() {
                   <tbody className="divide-y divide-slate-100">
                     {filteredReceipts.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                        <td colSpan={9} className="py-12 text-center text-slate-400">
                           Chưa có phiếu nhập hàng nào.
                         </td>
                       </tr>
                     ) : (
-                      paginatedReceipts.map((rcp) => (
+                      paginatedReceipts.map((rcp, idx) => {
+                        const stt = (receiptPage - 1) * receiptPageSize + idx + 1;
+                        return (
                         <tr key={rcp.id} className="hover:bg-slate-50/70 transition">
+                          <td className="py-3.5 px-3 text-center font-bold text-slate-400 font-mono text-xs">
+                            {stt}
+                          </td>
                           <td className="py-3.5 px-4 font-mono font-bold text-orange-600">
                             {rcp.code}
                           </td>
@@ -922,7 +933,8 @@ export default function AdminInventoryPage() {
                             </button>
                           </td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -974,6 +986,7 @@ export default function AdminInventoryPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 font-semibold text-xs uppercase border-b border-slate-200">
                     <tr>
+                      <th className="py-3.5 px-3 w-12 text-center">STT</th>
                       <th className="py-3.5 px-4">Thời Gian</th>
                       <th className="py-3.5 px-4">Sản Phẩm</th>
                       <th className="py-3.5 px-4 text-center">Loại Biến Động</th>
@@ -986,15 +999,19 @@ export default function AdminInventoryPage() {
                   <tbody className="divide-y divide-slate-100">
                     {filteredLogs.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-slate-400">
+                        <td colSpan={8} className="py-12 text-center text-slate-400">
                           Chưa có lịch sử biến động kho nào.
                         </td>
                       </tr>
                     ) : (
-                      paginatedLogs.map((log) => {
+                      paginatedLogs.map((log, idx) => {
+                        const stt = (logPage - 1) * logPageSize + idx + 1;
                         const isPlus = log.changeQty > 0;
                         return (
                           <tr key={log.id} className="hover:bg-slate-50/70 transition">
+                            <td className="py-3.5 px-3 text-center font-bold text-slate-400 font-mono text-xs">
+                              {stt}
+                            </td>
                             <td className="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">
                               {new Date(log.createdAt).toLocaleDateString('vi-VN')} {new Date(log.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                             </td>

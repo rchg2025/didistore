@@ -322,6 +322,18 @@ export const db = {
     return false;
   },
 
+  deleteUsers: async (ids: string[]): Promise<number> => {
+    const d = await getDb();
+    const idSet = new Set(ids);
+    const beforeCount = d.users.length;
+    d.users = d.users.filter((u) => !idSet.has(u.id));
+    const deletedCount = beforeCount - d.users.length;
+    if (deletedCount > 0) {
+      await saveDb(d);
+    }
+    return deletedCount;
+  },
+
   // --- CATEGORIES ---
   getCategories: async (): Promise<Category[]> => {
     const d = await getDb();
@@ -436,6 +448,18 @@ export const db = {
     return false;
   },
 
+  deleteProducts: async (ids: string[]): Promise<number> => {
+    const d = await getDb();
+    const idSet = new Set(ids);
+    const before = d.products.length;
+    d.products = d.products.filter((p) => !idSet.has(p.id));
+    const deletedCount = before - d.products.length;
+    if (deletedCount > 0) {
+      await saveDb(d);
+    }
+    return deletedCount;
+  },
+
   // --- ORDERS ---
   getOrders: async (filter?: { status?: string; phone?: string; code?: string }): Promise<Order[]> => {
     const d = await getDb();
@@ -534,6 +558,18 @@ export const db = {
     if (d.orders.length === initialLen) return false;
     await saveDb(d);
     return true;
+  },
+
+  deleteOrders: async (ids: string[]): Promise<number> => {
+    const d = await getDb();
+    const idSet = new Set(ids.map((i) => i.trim().toLowerCase()));
+    const initialLen = d.orders.length;
+    d.orders = d.orders.filter((o) => !idSet.has(o.id.toLowerCase()) && !idSet.has(o.code.toLowerCase()));
+    const deletedCount = initialLen - d.orders.length;
+    if (deletedCount > 0) {
+      await saveDb(d);
+    }
+    return deletedCount;
   },
 
   // --- SETTINGS ---

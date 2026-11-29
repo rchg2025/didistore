@@ -64,6 +64,11 @@ function OrdersContent() {
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Bulk Selection & Delete
+  const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set());
+  const [bulkOrderDeleteModalOpen, setBulkOrderDeleteModalOpen] = useState(false);
+  const [bulkOrderDeleting, setBulkOrderDeleting] = useState(false);
+
   // Print Order Invoice Modal
   const [orderToPrint, setOrderToPrint] = useState<Order | null>(null);
 
@@ -210,6 +215,62 @@ function OrdersContent() {
       alert('Lỗi cập nhật trạng thái thanh toán');
     } finally {
       setUpdating(false);
+    }
+  };
+
+  // Bulk Selection Helpers
+  const toggleSelectOrder = (id: string) => {
+    setSelectedOrderIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllOrdersPage = () => {
+    setSelectedOrderIds((prev) => {
+      const next = new Set(prev);
+      const allPageSelected = paginatedOrders.length > 0 && paginatedOrders.every((o) => next.has(o.id));
+      if (allPageSelected) {
+        paginatedOrders.forEach((o) => next.delete(o.id));
+      } else {
+        paginatedOrders.forEach((o) => next.add(o.id));
+      }
+      return next;
+    });
+  };
+
+  const selectAllFilteredOrders = () => {
+    setSelectedOrderIds(new Set(filteredOrders.map((o) => o.id)));
+  };
+
+  const clearOrderSelection = () => {
+    setSelectedOrderIds(new Set());
+  };
+
+  const handleBulkDeleteOrders = async () => {
+    if (selectedOrderIds.size === 0) return;
+    setBulkOrderDeleting(true);
+    try {
+      const idsArray = Array.from(selectedOrderIds);
+      const res = await fetch('/api/orders', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: idsArray }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setOrders((prev) => prev.filter((o) => !selectedOrderIds.has(o.id)));
+        setSelectedOrderIds(new Set());
+        setBulkOrderDeleteModalOpen(false);
+      } else {
+        alert(data.error || 'Lỗi khi xóa nhiều đơn hàng');
+      }
+    } catch (e) {
+      alert('Lỗi kết nối khi xóa đơn hàng');
+    } finally {
+      setBulkOrderDeleting(false);
     }
   };
 
@@ -517,6 +578,18 @@ function OrdersContent() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                   <tr>
+                    {isAdmin && (
+                      <th className="py-3 px-3 w-10 text-center">
+                        <input
+                          type="checkbox"
+                          checked={paginatedOrders.length > 0 && paginatedOrders.every((o) => selectedOrderIds.has(o.id))}
+                          onChange={toggleSelectAllOrdersPage}
+                          className="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                          title="Chọn tất cả trang này"
+                        />
+                      </th>
+                    )}
+                    <th className="py-3 px-3 w-14 text-center">STT</th>
                     <th className="py-3 px-4">Mã đơn</th>
                     <th className="py-3 px-4">Khách hàng</th>
                     <th className="py-3 px-4">Kênh</th>
@@ -528,11 +601,31 @@ function OrdersContent() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paginatedOrders.map((ord) => (
-                    <tr key={ord.id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-3 px-4 font-mono font-black text-slate-900">
-                        #{ord.code}
-                      </td>
+                  {paginatedOrders.map((ord, idx) => {
+                    const stt = (currentPage - 1) * pageSize + idx + 1;
+                    const isSelected = selectedOrderIds.has(ord.id);
+
+                    return (
+                      <tr
+                        key={ord.id}
+                        className={`transition ${isSelected ? 'bg-orange-50/70' : 'hover:bg-slate-50/80'}`}
+                      >
+                        {isAdmin && (
+                          <td className="py-3 px-3 text-center">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectOrder(ord.id)}
+                              className="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                            />
+                          </td>
+                        )}
+                        <td className="py-3 px-3 text-center font-bold text-slate-400 font-mono text-[11px]">
+                          {stt}
+                        </td>
+                        <td className="py-3 px-4 font-mono font-black text-slate-900">
+                          #{ord.code}
+                        </td>
                       <td className="py-3 px-4">
                         <div className="font-bold text-slate-800">{ord.customerName}</div>
                         <div className="text-[11px] text-slate-400 font-mono">{ord.customerPhone}</div>
@@ -619,37 +712,56 @@ function OrdersContent() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
 
             {/* Mobile Card View */}
             <div className="block sm:hidden divide-y divide-slate-100">
-              {paginatedOrders.map((ord) => (
-                <div
-                  key={ord.id}
-                  onClick={() => setSelectedOrder(ord)}
-                  className="p-4 space-y-2.5 active:bg-slate-50 transition cursor-pointer"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-black text-slate-900 text-sm">
-                      #{ord.code}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        ord.orderStatus === 'completed'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : ord.orderStatus === 'cancelled'
-                          ? 'bg-rose-100 text-rose-800'
-                          : ord.orderStatus === 'shipping'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {STATUS_TABS.find((t) => t.key === ord.orderStatus)?.label || ord.orderStatus}
-                    </span>
-                  </div>
+              {paginatedOrders.map((ord, idx) => {
+                const stt = (currentPage - 1) * pageSize + idx + 1;
+                const isSelected = selectedOrderIds.has(ord.id);
+
+                return (
+                  <div
+                    key={ord.id}
+                    onClick={() => setSelectedOrder(ord)}
+                    className={`p-4 space-y-2.5 active:bg-slate-50 transition cursor-pointer ${
+                      isSelected ? 'bg-orange-50/70' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        {isAdmin && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => toggleSelectOrder(ord.id)}
+                            className="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                          />
+                        )}
+                        <span className="text-[11px] font-bold font-mono text-slate-400">#{stt}</span>
+                        <span className="font-mono font-black text-slate-900 text-sm">
+                          #{ord.code}
+                        </span>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          ord.orderStatus === 'completed'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : ord.orderStatus === 'cancelled'
+                            ? 'bg-rose-100 text-rose-800'
+                            : ord.orderStatus === 'shipping'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {STATUS_TABS.find((t) => t.key === ord.orderStatus)?.label || ord.orderStatus}
+                      </span>
+                    </div>
 
                   <div className="flex items-center justify-between text-xs">
                     <div>
@@ -720,7 +832,8 @@ function OrdersContent() {
                     </div>
                   </div>
                 </div>
-              ))}
+              );
+            })}
             </div>
 
             {/* Pagination */}
@@ -948,6 +1061,89 @@ function OrdersContent() {
                 className="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-md transition flex items-center justify-center gap-1.5"
               >
                 {deleting ? 'Đang xóa...' : 'Xác Nhận Xóa'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Bulk Action Bar for Orders */}
+      {isAdmin && selectedOrderIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 sm:px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
+          <span className="font-bold flex items-center gap-2">
+            <span className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center text-[10px]">
+              {selectedOrderIds.size}
+            </span>
+            <span>Đã chọn {selectedOrderIds.size} đơn hàng</span>
+          </span>
+
+          <div className="h-4 w-px bg-slate-700 hidden sm:block" />
+
+          {selectedOrderIds.size < filteredOrders.length && (
+            <button
+              type="button"
+              onClick={selectAllFilteredOrders}
+              className="text-orange-400 hover:text-orange-300 font-semibold underline underline-offset-2 hidden sm:inline"
+            >
+              Chọn tất cả ({filteredOrders.length})
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={clearOrderSelection}
+            className="text-slate-400 hover:text-white"
+          >
+            Bỏ chọn
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBulkOrderDeleteModalOpen(true)}
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm active:scale-95 transition"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Xóa ({selectedOrderIds.size})</span>
+          </button>
+        </div>
+      )}
+
+      {/* Bulk Delete Orders Modal */}
+      {bulkOrderDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+
+            <div className="text-center space-y-1">
+              <h3 className="text-base font-black text-slate-900">
+                Xác Nhận Xóa {selectedOrderIds.size} Đơn Hàng?
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Bạn có chắc chắn muốn xóa vĩnh viễn <strong>{selectedOrderIds.size}</strong> đơn hàng đã chọn không?
+              </p>
+              <p className="text-[11px] text-rose-600 font-medium pt-1">
+                ⚠️ Thao tác này dành riêng cho Admin và không thể hoàn tác!
+              </p>
+            </div>
+
+            <div className="pt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkOrderDeleteModalOpen(false)}
+                disabled={bulkOrderDeleting}
+                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition"
+              >
+                Hủy Bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkDeleteOrders}
+                disabled={bulkOrderDeleting}
+                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5"
+              >
+                {bulkOrderDeleting ? 'Đang xóa...' : `Xóa ${selectedOrderIds.size} Đơn`}
               </button>
             </div>
           </div>

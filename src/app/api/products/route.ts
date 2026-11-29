@@ -81,3 +81,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Lỗi khi tạo sản phẩm' }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUserFromReq(req);
+  const authCheck = verifyPermission(user, 'manage_products');
+  if (!authCheck.allowed) {
+    return NextResponse.json({ error: authCheck.error }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    const ids: string[] = body.ids;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return NextResponse.json({ error: 'Danh sách ID không hợp lệ' }, { status: 400 });
+    }
+
+    const count = await db.deleteProducts(ids);
+    return NextResponse.json({ success: true, count, message: `Đã xóa thành công ${count} sản phẩm` });
+  } catch (error) {
+    console.error('Error bulk deleting products:', error);
+    return NextResponse.json({ error: 'Lỗi khi xóa nhiều sản phẩm' }, { status: 500 });
+  }
+}

@@ -146,3 +146,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Đã xảy ra lỗi khi tạo đơn hàng' }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUserFromReq(req);
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json(
+      { error: 'Chỉ tài khoản thuộc nhóm quyền Quản Trị Viên (Admin) mới có quyền xóa đơn hàng' },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const body = await req.json();
+    const ids: string[] = body.ids;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return NextResponse.json({ error: 'Danh sách ID không hợp lệ' }, { status: 400 });
+    }
+
+    const count = await db.deleteOrders(ids);
+    return NextResponse.json({ success: true, count, message: `Đã xóa thành công ${count} đơn hàng` });
+  } catch (error) {
+    console.error('Error bulk deleting orders:', error);
+    return NextResponse.json({ error: 'Lỗi khi xóa nhiều đơn hàng' }, { status: 500 });
+  }
+}

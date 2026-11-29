@@ -97,3 +97,33 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'Lỗi khi cập nhật nhân viên' }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUserFromReq(req);
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json(
+      { error: 'Chỉ tài khoản thuộc nhóm quyền Quản Trị Viên (Admin) mới có quyền xóa nhân viên' },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const body = await req.json();
+    const ids: string[] = body.ids;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return NextResponse.json({ error: 'Danh sách ID không hợp lệ' }, { status: 400 });
+    }
+
+    // Do not allow deleting current user's own account
+    const safeIds = ids.filter((id) => id !== user.id);
+    if (safeIds.length === 0) {
+      return NextResponse.json({ error: 'Không thể tự xóa tài khoản đang đăng nhập' }, { status: 400 });
+    }
+
+    const count = await db.deleteUsers(safeIds);
+    return NextResponse.json({ success: true, count, message: `Đã xóa thành công ${count} nhân viên` });
+  } catch (error) {
+    console.error('Error bulk deleting users:', error);
+    return NextResponse.json({ error: 'Lỗi khi xóa nhiều nhân viên' }, { status: 500 });
+  }
+}

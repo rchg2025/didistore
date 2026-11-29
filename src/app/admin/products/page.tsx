@@ -39,6 +39,11 @@ export default function AdminProductsPage() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(20);
 
+  // Bulk Selection & Delete
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
   // Edit / Add Modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -188,6 +193,62 @@ export default function AdminProductsPage() {
       }
     } catch (e) {
       alert('Lỗi kết nối khi xóa');
+    }
+  };
+
+  // Bulk Selection Helpers
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllCurrentPage = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      const allPageSelected = paginatedProducts.length > 0 && paginatedProducts.every((p) => next.has(p.id));
+      if (allPageSelected) {
+        paginatedProducts.forEach((p) => next.delete(p.id));
+      } else {
+        paginatedProducts.forEach((p) => next.add(p.id));
+      }
+      return next;
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedIds(new Set(filteredProducts.map((p) => p.id)));
+  };
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    setBulkDeleting(true);
+    try {
+      const idsArray = Array.from(selectedIds);
+      const res = await fetch('/api/products', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: idsArray }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setProducts((prev) => prev.filter((p) => !selectedIds.has(p.id)));
+        setSelectedIds(new Set());
+        setBulkDeleteModalOpen(false);
+      } else {
+        alert(data.error || 'Lỗi khi xóa nhiều sản phẩm');
+      }
+    } catch (e) {
+      alert('Lỗi kết nối khi xóa sản phẩm');
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -484,6 +545,18 @@ export default function AdminProductsPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                   <tr>
+                    {canManageProducts && (
+                      <th className="py-3 px-3 w-10 text-center">
+                        <input
+                          type="checkbox"
+                          checked={paginatedProducts.length > 0 && paginatedProducts.every((p) => selectedIds.has(p.id))}
+                          onChange={toggleSelectAllCurrentPage}
+                          className="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                          title="Chọn tất cả trang này"
+                        />
+                      </th>
+                    )}
+                    <th className="py-3 px-3 w-14 text-center">STT</th>
                     <th className="py-3 px-4">Sản phẩm</th>
                     <th className="py-3 px-4">Danh mục</th>
                     <th className="py-3 px-4">Giá bán</th>
@@ -494,11 +567,29 @@ export default function AdminProductsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paginatedProducts.map((p) => {
+                  {paginatedProducts.map((p, idx) => {
                     const cat = categories.find((c) => c.id === p.categoryId);
+                    const stt = (currentPage - 1) * pageSize + idx + 1;
+                    const isSelected = selectedIds.has(p.id);
 
                     return (
-                      <tr key={p.id} className="hover:bg-slate-50/80 transition">
+                      <tr
+                        key={p.id}
+                        className={`transition ${isSelected ? 'bg-orange-50/70' : 'hover:bg-slate-50/80'}`}
+                      >
+                        {canManageProducts && (
+                          <td className="py-3 px-3 text-center">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelect(p.id)}
+                              className="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                            />
+                          </td>
+                        )}
+                        <td className="py-3 px-3 text-center font-bold text-slate-400 font-mono text-[11px]">
+                          {stt}
+                        </td>
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
                             <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
@@ -574,10 +665,22 @@ export default function AdminProductsPage() {
 
             {/* Mobile Card View */}
             <div className="block sm:hidden divide-y divide-slate-100">
-              {paginatedProducts.map((p) => {
+              {paginatedProducts.map((p, idx) => {
                 const cat = categories.find((c) => c.id === p.categoryId);
+                const stt = (currentPage - 1) * pageSize + idx + 1;
+                const isSelected = selectedIds.has(p.id);
+
                 return (
-                  <div key={p.id} className="p-3.5 flex items-start gap-3">
+                  <div key={p.id} className={`p-3.5 flex items-start gap-3 transition ${isSelected ? 'bg-orange-50/70' : ''}`}>
+                    {canManageProducts && (
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelect(p.id)}
+                        className="w-4 h-4 mt-1 rounded text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer shrink-0"
+                      />
+                    )}
+                    <span className="text-[11px] font-bold font-mono text-slate-400 w-5 shrink-0 mt-1">#{stt}</span>
                     <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
                       <Image src={p.image} alt={p.name} fill sizes="56px" className="object-cover" />
                     </div>
@@ -791,6 +894,86 @@ export default function AdminProductsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Bulk Action Bar */}
+      {canManageProducts && selectedIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 sm:px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
+          <span className="font-bold flex items-center gap-2">
+            <span className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center text-[10px]">
+              {selectedIds.size}
+            </span>
+            <span>Đã chọn {selectedIds.size} sản phẩm</span>
+          </span>
+
+          <div className="h-4 w-px bg-slate-700 hidden sm:block" />
+
+          {selectedIds.size < filteredProducts.length && (
+            <button
+              type="button"
+              onClick={selectAllFiltered}
+              className="text-orange-400 hover:text-orange-300 font-semibold underline underline-offset-2 hidden sm:inline"
+            >
+              Chọn tất cả ({filteredProducts.length})
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={clearSelection}
+            className="text-slate-400 hover:text-white"
+          >
+            Bỏ chọn
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBulkDeleteModalOpen(true)}
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm active:scale-95 transition"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Xóa ({selectedIds.size})</span>
+          </button>
+        </div>
+      )}
+
+      {/* Bulk Delete Confirmation Modal */}
+      {bulkDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+
+            <div className="text-center space-y-1">
+              <h3 className="text-base font-black text-slate-900">
+                Xác Nhận Xóa {selectedIds.size} Sản Phẩm?
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Bạn có chắc chắn muốn xóa vĩnh viễn <strong>{selectedIds.size}</strong> sản phẩm đã chọn không? Thao tác này sẽ cập nhật lại kho và không thể hoàn tác.
+              </p>
+            </div>
+
+            <div className="pt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkDeleteModalOpen(false)}
+                disabled={bulkDeleting}
+                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition"
+              >
+                Hủy Bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5"
+              >
+                {bulkDeleting ? 'Đang xóa...' : `Xóa ${selectedIds.size} Mục`}
+              </button>
+            </div>
           </div>
         </div>
       )}
