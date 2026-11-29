@@ -233,47 +233,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        {/* Current User Role Info Badge */}
-        {collapsed ? (
-          <div className="my-3 mx-2 p-2 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex flex-col items-center justify-center group relative cursor-pointer" title={`${user.fullName} (${roleInfo.label})`}>
-            <div className="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-bold uppercase overflow-hidden shrink-0 ring-2 ring-orange-500/40">
-              {user.avatar ? (
-                <img src={user.avatar} alt={user.fullName} className="w-full h-full object-cover" />
-              ) : (
-                user.fullName.charAt(0)
-              )}
-            </div>
-            <span className="mt-1 text-[8px] font-black uppercase text-orange-400 truncate max-w-[56px]">
-              {roleInfo.label.split(' ')[0]}
-            </span>
-            {/* Popover tooltip */}
-            <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-slate-950 text-white text-[11px] font-semibold rounded-lg shadow-xl border border-slate-700 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-              <p className="font-bold">{user.fullName}</p>
-              <p className="text-[10px] text-orange-400">{roleInfo.label}</p>
-            </div>
-          </div>
-        ) : (
-          <div className="p-4 mx-3 my-3 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-1.5 transition-all duration-300">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-bold uppercase overflow-hidden shrink-0">
-                {user.avatar ? (
-                  <img src={user.avatar} alt={user.fullName} className="w-full h-full object-cover" />
-                ) : (
-                  user.fullName.charAt(0)
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
-                <span className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${roleInfo.color}`}>
-                  {roleInfo.label.split(' ')[0]}
-                </span>
-              </div>
-            </div>
-            <p className="text-[10px] text-slate-400 leading-tight">
-              {roleInfo.desc}
-            </p>
-          </div>
-        )}
+
 
         {/* Navigation list */}
         <nav className="flex-1 px-2.5 py-2 space-y-1 overflow-y-auto overflow-x-hidden">
