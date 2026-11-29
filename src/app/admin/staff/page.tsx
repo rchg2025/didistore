@@ -152,6 +152,7 @@ export default function AdminStaffPage() {
     try {
       const payload: any = {
         fullName: formFullName.trim(),
+        email: formEmail.trim(),
         role: formRole,
         phone: formPhone.trim(),
         active: formActive,
@@ -170,9 +171,16 @@ export default function AdminStaffPage() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
+
+        // Update local session if editing self
+        if (currentUser && currentUser.id === editingUser.id) {
+          const updatedSelf = { ...currentUser, ...data };
+          setCurrentUser(updatedSelf);
+          localStorage.setItem('didi_user', JSON.stringify(updatedSelf));
+          window.dispatchEvent(new CustomEvent('didi_auth_change'));
+        }
       } else {
         payload.username = formUsername.trim();
-        payload.email = formEmail.trim();
         payload.password = formPassword || '123456';
 
         const res = await fetch('/api/users', {
@@ -582,30 +590,36 @@ export default function AdminStaffPage() {
                 />
               </div>
 
-              {!editingUser && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Tên đăng nhập *</label>
-                    <input
-                      type="text"
-                      required
-                      value={formUsername}
-                      onChange={(e) => setFormUsername(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Email *</label>
-                    <input
-                      type="email"
-                      required
-                      value={formEmail}
-                      onChange={(e) => setFormEmail(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
-                    />
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Tên đăng nhập {editingUser ? '(cố định)' : '*'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    disabled={!!editingUser}
+                    value={formUsername}
+                    onChange={(e) => setFormUsername(e.target.value)}
+                    placeholder="VD: nv_banhang"
+                    className={`w-full px-3 py-2 border border-slate-200 rounded-xl font-mono ${
+                      editingUser ? 'bg-slate-100 text-slate-500 cursor-not-allowed select-none' : 'bg-slate-50'
+                    }`}
+                    title={editingUser ? 'Tên đăng nhập không thể thay đổi sau khi tạo' : undefined}
+                  />
                 </div>
-              )}
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Email *</label>
+                  <input
+                    type="email"
+                    required
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="email@didistore.com"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                </div>
+              </div>
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Số điện thoại</label>

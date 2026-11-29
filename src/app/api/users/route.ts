@@ -72,6 +72,22 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Thiếu ID nhân viên' }, { status: 400 });
     }
 
+    // Email validation & duplicate check
+    if (body.email) {
+      const emailTrimmed = body.email.trim().toLowerCase();
+      const allUsers = await db.getUsers();
+      const duplicate = allUsers.find(
+        (u) => u.id !== body.id && u.email.toLowerCase() === emailTrimmed
+      );
+      if (duplicate) {
+        return NextResponse.json(
+          { error: `Email "${body.email}" đã được sử dụng bởi nhân viên khác` },
+          { status: 400 }
+        );
+      }
+      body.email = emailTrimmed;
+    }
+
     // Safety: prevent deactivating the main admin if only 1 admin left
     if (body.active === false || (body.role && body.role !== 'admin')) {
       const targetUser = await db.getUserById(body.id);
