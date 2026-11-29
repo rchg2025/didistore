@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   User,
@@ -43,6 +43,22 @@ export default function AdminLoginPage() {
   const [forgotError, setForgotError] = useState('');
   const [forgotNotice, setForgotNotice] = useState<{ message: string; simulated?: boolean; otpPreview?: string } | null>(null);
 
+  // Auto-redirect if already authenticated
+  useEffect(() => {
+    async function checkExistingAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (res.ok && data.user) {
+          localStorage.setItem('didi_user', JSON.stringify(data.user));
+          window.dispatchEvent(new CustomEvent('didi_auth_change'));
+          router.replace('/admin');
+        }
+      } catch {}
+    }
+    checkExistingAuth();
+  }, [router]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -59,6 +75,11 @@ export default function AdminLoginPage() {
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Đăng nhập thất bại');
+      }
+
+      if (data.user) {
+        localStorage.setItem('didi_user', JSON.stringify(data.user));
+        window.dispatchEvent(new CustomEvent('didi_auth_change'));
       }
 
       router.push('/admin');

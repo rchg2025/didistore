@@ -1,15 +1,75 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Sparkles, PackageSearch, ShieldCheck, Menu, X, Store } from 'lucide-react';
+import { ShoppingBag, Sparkles, PackageSearch, ShieldCheck, Menu, X, Store, LogOut } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useSettings } from '@/context/SettingsContext';
+import { User } from '@/lib/types';
 
 export default function Navbar() {
   const { totalItems, subtotal } = useCart();
   const { settings } = useSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    async function checkUser() {
+      try {
+        const cached = localStorage.getItem('didi_user');
+        if (cached) {
+          try {
+            setCurrentUser(JSON.parse(cached));
+          } catch {}
+        }
+
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (res.ok && data.user) {
+          setCurrentUser(data.user);
+          localStorage.setItem('didi_user', JSON.stringify(data.user));
+        } else {
+          setCurrentUser(null);
+          localStorage.removeItem('didi_user');
+        }
+      } catch {
+        // preserve cached user if temporary network blip
+      }
+    }
+    checkUser();
+
+    const handleAuthChange = () => {
+      const cached = localStorage.getItem('didi_user');
+      if (cached) {
+        try {
+          setCurrentUser(JSON.parse(cached));
+        } catch {
+          setCurrentUser(null);
+        }
+      } else {
+        setCurrentUser(null);
+      }
+    };
+
+    window.addEventListener('storage', handleAuthChange);
+    window.addEventListener('didi_auth_change', handleAuthChange);
+    return () => {
+      window.removeEventListener('storage', handleAuthChange);
+      window.removeEventListener('didi_auth_change', handleAuthChange);
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      localStorage.removeItem('didi_user');
+      setCurrentUser(null);
+      window.dispatchEvent(new CustomEvent('didi_auth_change'));
+      await fetch('/api/auth/me', { method: 'POST' });
+      window.location.reload();
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+  };
 
   const formatPrice = (val: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
@@ -122,14 +182,51 @@ export default function Navbar() {
             </Link>
 
             {/* Admin Portal entry */}
-            <Link
-              href="/admin/login"
-              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition border border-slate-200"
-              title="Cổng quản lý nội bộ"
-            >
-              <ShieldCheck className="w-4 h-4 text-slate-400" />
-              <span className="hidden md:inline">Quản Lý</span>
-            </Link>
+            {currentUser ? (
+              <div className="flex items-center gap-1.5 bg-orange-50/80 border border-orange-200/90 rounded-xl p-1 pr-1.5 shadow-2xs">
+                <Link
+                  href="/admin"
+                  className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-orange-100/70 transition group"
+                  title={`Đang đăng nhập: ${currentUser.fullName} (${currentUser.role}) - Bấm để vào trang Quản Trị`}
+                >
+                  <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white flex items-center justify-center text-[10px] font-bold overflow-hidden shadow-2xs shrink-0 ring-1 ring-orange-400/40">
+                    {currentUser.avatar ? (
+                      <img src={currentUser.avatar} alt={currentUser.fullName} className="w-full h-full object-cover" />
+                    ) : (
+                      currentUser.fullName.charAt(0)
+                    )}
+                  </div>
+                  <div className="flex flex-col text-left leading-tight hidden sm:flex">
+                    <span className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition truncate max-w-[120px]">
+                      {currentUser.fullName}
+                    </span>
+                    <span className="text-[9px] text-orange-600 font-semibold tracking-wide uppercase">
+                      Quản Trị ↗
+                    </span>
+                  </div>
+                  <span className="sm:hidden text-xs font-bold text-orange-700">Quản Trị</span>
+                </Link>
+                <div className="h-4 w-px bg-orange-200"></div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                  title="Đăng xuất khỏi hệ thống"
+                  aria-label="Đăng xuất"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/admin/login"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-orange-600 hover:bg-orange-50 transition border border-slate-200 hover:border-orange-200 shadow-2xs"
+                title="Cổng quản lý nội bộ"
+              >
+                <ShieldCheck className="w-4 h-4 text-slate-400" />
+                <span className="hidden md:inline">Quản Lý</span>
+              </Link>
+            )}
 
             {/* Mobile Hamburger */}
             <button
@@ -191,14 +288,49 @@ export default function Navbar() {
                 <PackageSearch className="w-4 h-4 text-orange-500" />
                 Theo dõi tình trạng đơn
               </Link>
-              <Link
-                onClick={() => setMobileMenuOpen(false)}
-                href="/admin/login"
-                className="flex items-center justify-center gap-2 w-full py-2.5 text-xs font-medium text-slate-500 bg-white border border-slate-200 rounded-lg"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                Đăng nhập nhân viên
-              </Link>
+              {currentUser ? (
+                <div className="p-2.5 rounded-xl bg-orange-50/80 border border-orange-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-7 h-7 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold uppercase overflow-hidden shrink-0">
+                        {currentUser.avatar ? (
+                          <img src={currentUser.avatar} alt={currentUser.fullName} className="w-full h-full object-cover" />
+                        ) : (
+                          currentUser.fullName.charAt(0)
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">{currentUser.fullName}</div>
+                        <div className="text-[10px] text-orange-600 font-semibold uppercase">{currentUser.role}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="text-xs text-rose-600 hover:text-rose-700 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 transition shrink-0 cursor-pointer"
+                    >
+                      Đăng xuất
+                    </button>
+                  </div>
+                  <Link
+                    onClick={() => setMobileMenuOpen(false)}
+                    href="/admin"
+                    className="flex items-center justify-center gap-1.5 w-full py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg shadow-xs transition"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Vào Trang Quản Trị Hệ Thống ↗</span>
+                  </Link>
+                </div>
+              ) : (
+                <Link
+                  onClick={() => setMobileMenuOpen(false)}
+                  href="/admin/login"
+                  className="flex items-center justify-center gap-2 w-full py-2.5 text-xs font-medium text-slate-500 bg-white border border-slate-200 rounded-lg"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  Đăng nhập nhân viên
+                </Link>
+              )}
             </div>
           </div>
         )}

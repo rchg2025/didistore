@@ -142,10 +142,14 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
         if (!res.ok || !data.user) {
+          localStorage.removeItem('didi_user');
+          window.dispatchEvent(new CustomEvent('didi_auth_change'));
           router.push('/admin/login');
           return;
         }
         setUser(data.user);
+        localStorage.setItem('didi_user', JSON.stringify(data.user));
+        window.dispatchEvent(new CustomEvent('didi_auth_change'));
       } catch (err) {
         console.error('Auth check error:', err);
         router.push('/admin/login');
@@ -158,6 +162,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
   const handleLogout = async () => {
     try {
+      localStorage.removeItem('didi_user');
+      window.dispatchEvent(new CustomEvent('didi_auth_change'));
       await fetch('/api/auth/me', { method: 'POST' });
       router.push('/admin/login');
       router.refresh();
