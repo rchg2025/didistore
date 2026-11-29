@@ -840,6 +840,32 @@ export const db = {
     return newReceipt;
   },
 
+  deleteInventoryReceipts: async (ids: string[]): Promise<number> => {
+    const d = await getDb();
+    if (!Array.isArray(d.inventoryReceipts) || ids.length === 0) return 0;
+    const set = new Set(ids);
+    const before = d.inventoryReceipts.length;
+    d.inventoryReceipts = d.inventoryReceipts.filter((r) => !set.has(r.id));
+    const deleted = before - d.inventoryReceipts.length;
+    if (deleted > 0) {
+      await saveDb(d);
+    }
+    return deleted;
+  },
+
+  deleteInventoryLogs: async (ids: string[]): Promise<number> => {
+    const d = await getDb();
+    if (!Array.isArray(d.inventoryLogs) || ids.length === 0) return 0;
+    const set = new Set(ids);
+    const before = d.inventoryLogs.length;
+    d.inventoryLogs = d.inventoryLogs.filter((l) => !set.has(l.id));
+    const deleted = before - d.inventoryLogs.length;
+    if (deleted > 0) {
+      await saveDb(d);
+    }
+    return deleted;
+  },
+
   adjustStock: async (
     productId: string,
     newStock: number,

@@ -84,3 +84,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message || 'Lỗi tạo phiếu nhập kho' }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const user = await getCurrentUserFromReq(req);
+    if (!user || !hasPermission(user.role, 'manage_inventory')) {
+      return NextResponse.json({ error: 'Chỉ Admin hoặc Quản lý mới có quyền xóa phiếu nhập kho' }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const { id, ids } = body;
+    const targetIds: string[] = Array.isArray(ids) ? ids : (id ? [id] : []);
+
+    if (targetIds.length === 0) {
+      return NextResponse.json({ error: 'Không tìm thấy danh sách phiếu cần xóa' }, { status: 400 });
+    }
+
+    const count = await db.deleteInventoryReceipts(targetIds);
+    return NextResponse.json({ success: true, count, message: `Đã xóa thành công ${count} phiếu nhập kho` });
+  } catch (error: any) {
+    console.error('Inventory receipts DELETE error:', error);
+    return NextResponse.json({ error: error.message || 'Lỗi xóa phiếu nhập kho' }, { status: 500 });
+  }
+}

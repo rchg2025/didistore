@@ -143,6 +143,21 @@ export default function AdminInventoryPage() {
   const [receiptSubmitting, setReceiptSubmitting] = useState(false);
   const [selectedProdForReceipt, setSelectedProdForReceipt] = useState('');
 
+  // Bulk Selection & Delete states
+  const [selectedStockIds, setSelectedStockIds] = useState<Set<string>>(new Set());
+  const [bulkStockDeleteModalOpen, setBulkStockDeleteModalOpen] = useState(false);
+  const [bulkStockDeleting, setBulkStockDeleting] = useState(false);
+  const [singleStockItemToDelete, setSingleStockItemToDelete] = useState<ProductInventory | null>(null);
+
+  const [selectedReceiptIds, setSelectedReceiptIds] = useState<Set<string>>(new Set());
+  const [bulkReceiptDeleteModalOpen, setBulkReceiptDeleteModalOpen] = useState(false);
+  const [bulkReceiptDeleting, setBulkReceiptDeleting] = useState(false);
+  const [singleReceiptToDelete, setSingleReceiptToDelete] = useState<InventoryReceipt | null>(null);
+
+  const [selectedLogIds, setSelectedLogIds] = useState<Set<string>>(new Set());
+  const [bulkLogDeleteModalOpen, setBulkLogDeleteModalOpen] = useState(false);
+  const [bulkLogDeleting, setBulkLogDeleting] = useState(false);
+
   // Notifications
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -410,6 +425,208 @@ export default function AdminInventoryPage() {
     const start = (logPage - 1) * logPageSize;
     return filteredLogs.slice(start, start + logPageSize);
   }, [filteredLogs, logPage, logPageSize]);
+
+  // --- STOCK SELECTION HANDLERS ---
+  const isAllStockCurrentPageSelected = useMemo(() => {
+    if (paginatedProducts.length === 0) return false;
+    return paginatedProducts.every((p) => selectedStockIds.has(p.id));
+  }, [paginatedProducts, selectedStockIds]);
+
+  const toggleSelectStock = (id: string) => {
+    const next = new Set(selectedStockIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedStockIds(next);
+  };
+
+  const toggleSelectAllCurrentStockPage = () => {
+    const next = new Set(selectedStockIds);
+    if (isAllStockCurrentPageSelected) {
+      paginatedProducts.forEach((p) => next.delete(p.id));
+    } else {
+      paginatedProducts.forEach((p) => next.add(p.id));
+    }
+    setSelectedStockIds(next);
+  };
+
+  const selectAllFilteredStock = () => {
+    setSelectedStockIds(new Set(products.map((p) => p.id)));
+  };
+
+  const clearStockSelection = () => {
+    setSelectedStockIds(new Set());
+  };
+
+  const handleBulkDeleteStock = async () => {
+    const ids = Array.from(selectedStockIds);
+    if (ids.length === 0) return;
+    setBulkStockDeleting(true);
+    try {
+      const res = await fetch('/api/products', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Lỗi khi xóa sản phẩm');
+      showToast(`Đã xóa thành công ${ids.length} sản phẩm khỏi kho hàng!`);
+      clearStockSelection();
+      setBulkStockDeleteModalOpen(false);
+      loadData(true);
+    } catch (err: any) {
+      showToast(err.message || 'Lỗi xóa sản phẩm', 'error');
+    } finally {
+      setBulkStockDeleting(false);
+    }
+  };
+
+  const handleSingleDeleteStock = async (prod: ProductInventory) => {
+    try {
+      const res = await fetch(`/api/products/${prod.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Lỗi khi xóa sản phẩm');
+      showToast(`Đã xóa sản phẩm "${prod.name}" thành công!`);
+      setSingleStockItemToDelete(null);
+      setSelectedStockIds((prev) => {
+        const next = new Set(prev);
+        next.delete(prod.id);
+        return next;
+      });
+      loadData(true);
+    } catch (err: any) {
+      showToast(err.message || 'Lỗi xóa sản phẩm', 'error');
+    }
+  };
+
+  // --- RECEIPTS SELECTION HANDLERS ---
+  const isAllReceiptCurrentPageSelected = useMemo(() => {
+    if (paginatedReceipts.length === 0) return false;
+    return paginatedReceipts.every((r) => selectedReceiptIds.has(r.id));
+  }, [paginatedReceipts, selectedReceiptIds]);
+
+  const toggleSelectReceipt = (id: string) => {
+    const next = new Set(selectedReceiptIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedReceiptIds(next);
+  };
+
+  const toggleSelectAllCurrentReceiptPage = () => {
+    const next = new Set(selectedReceiptIds);
+    if (isAllReceiptCurrentPageSelected) {
+      paginatedReceipts.forEach((r) => next.delete(r.id));
+    } else {
+      paginatedReceipts.forEach((r) => next.add(r.id));
+    }
+    setSelectedReceiptIds(next);
+  };
+
+  const selectAllFilteredReceipts = () => {
+    setSelectedReceiptIds(new Set(filteredReceipts.map((r) => r.id)));
+  };
+
+  const clearReceiptSelection = () => {
+    setSelectedReceiptIds(new Set());
+  };
+
+  const handleBulkDeleteReceipts = async () => {
+    const ids = Array.from(selectedReceiptIds);
+    if (ids.length === 0) return;
+    setBulkReceiptDeleting(true);
+    try {
+      const res = await fetch('/api/inventory/receipts', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Lỗi khi xóa phiếu');
+      showToast(`Đã xóa thành công ${ids.length} phiếu nhập kho!`);
+      clearReceiptSelection();
+      setBulkReceiptDeleteModalOpen(false);
+      loadData(true);
+    } catch (err: any) {
+      showToast(err.message || 'Lỗi xóa phiếu', 'error');
+    } finally {
+      setBulkReceiptDeleting(false);
+    }
+  };
+
+  const handleSingleDeleteReceipt = async (rcp: InventoryReceipt) => {
+    try {
+      const res = await fetch('/api/inventory/receipts', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: rcp.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Lỗi khi xóa phiếu');
+      showToast(`Đã xóa phiếu nhập "${rcp.code}" thành công!`);
+      setSingleReceiptToDelete(null);
+      setSelectedReceiptIds((prev) => {
+        const next = new Set(prev);
+        next.delete(rcp.id);
+        return next;
+      });
+      loadData(true);
+    } catch (err: any) {
+      showToast(err.message || 'Lỗi xóa phiếu', 'error');
+    }
+  };
+
+  // --- LOGS SELECTION HANDLERS ---
+  const isAllLogCurrentPageSelected = useMemo(() => {
+    if (paginatedLogs.length === 0) return false;
+    return paginatedLogs.every((l) => selectedLogIds.has(l.id));
+  }, [paginatedLogs, selectedLogIds]);
+
+  const toggleSelectLog = (id: string) => {
+    const next = new Set(selectedLogIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedLogIds(next);
+  };
+
+  const toggleSelectAllCurrentLogPage = () => {
+    const next = new Set(selectedLogIds);
+    if (isAllLogCurrentPageSelected) {
+      paginatedLogs.forEach((l) => next.delete(l.id));
+    } else {
+      paginatedLogs.forEach((l) => next.add(l.id));
+    }
+    setSelectedLogIds(next);
+  };
+
+  const selectAllFilteredLogs = () => {
+    setSelectedLogIds(new Set(filteredLogs.map((l) => l.id)));
+  };
+
+  const clearLogSelection = () => {
+    setSelectedLogIds(new Set());
+  };
+
+  const handleBulkDeleteLogs = async () => {
+    const ids = Array.from(selectedLogIds);
+    if (ids.length === 0) return;
+    setBulkLogDeleting(true);
+    try {
+      const res = await fetch('/api/inventory/logs', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Lỗi khi xóa lịch sử');
+      showToast(`Đã xóa thành công ${ids.length} dòng lịch sử kho!`);
+      clearLogSelection();
+      setBulkLogDeleteModalOpen(false);
+      loadData(true);
+    } catch (err: any) {
+      showToast(err.message || 'Lỗi xóa lịch sử', 'error');
+    } finally {
+      setBulkLogDeleting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -689,7 +906,15 @@ export default function AdminInventoryPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 font-semibold text-xs uppercase border-b border-slate-200">
                     <tr>
-                      <th className="py-3.5 px-3 w-12 text-center">STT</th>
+                      <th className="py-3.5 px-3 w-10 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isAllStockCurrentPageSelected}
+                          onChange={toggleSelectAllCurrentStockPage}
+                          className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                        />
+                      </th>
+                      <th className="py-3.5 px-2 w-12 text-center">STT</th>
                       <th className="py-3.5 px-4">Sản Phẩm & Mã</th>
                       <th className="py-3.5 px-4">Danh Mục</th>
                       <th className="py-3.5 px-4 text-right">Giá Vốn</th>
@@ -703,14 +928,14 @@ export default function AdminInventoryPage() {
                   <tbody className="divide-y divide-slate-100">
                     {loading ? (
                       <tr>
-                        <td colSpan={9} className="py-12 text-center text-slate-400">
+                        <td colSpan={10} className="py-12 text-center text-slate-400">
                           <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-orange-500" />
                           Đang tải dữ liệu tồn kho...
                         </td>
                       </tr>
                     ) : products.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-12 text-center text-slate-400">
+                        <td colSpan={10} className="py-12 text-center text-slate-400">
                           <Boxes className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                           Không tìm thấy sản phẩm nào khớp với bộ lọc tìm kiếm.
                         </td>
@@ -722,8 +947,16 @@ export default function AdminInventoryPage() {
                         const isLowStock = p.stock > 0 && p.stock <= 5;
 
                         return (
-                          <tr key={p.id} className="hover:bg-slate-50/70 transition">
-                            <td className="py-3.5 px-3 text-center font-bold text-slate-400 font-mono text-xs">
+                          <tr key={p.id} className={`hover:bg-slate-50/70 transition ${selectedStockIds.has(p.id) ? 'bg-orange-50/40' : ''}`}>
+                            <td className="py-3.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                checked={selectedStockIds.has(p.id)}
+                                onChange={() => toggleSelectStock(p.id)}
+                                className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                              />
+                            </td>
+                            <td className="py-3.5 px-2 text-center font-bold text-slate-400 font-mono text-xs">
                               {stt}
                             </td>
                             {/* Product Info */}
@@ -821,6 +1054,13 @@ export default function AdminInventoryPage() {
                                 >
                                   <Plus className="w-4 h-4" />
                                 </button>
+                                <button
+                                  onClick={() => setSingleStockItemToDelete(p)}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                                  title="Xóa sản phẩm này"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -874,7 +1114,15 @@ export default function AdminInventoryPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 font-semibold text-xs uppercase border-b border-slate-200">
                     <tr>
-                      <th className="py-3.5 px-3 w-12 text-center">STT</th>
+                      <th className="py-3.5 px-3 w-10 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isAllReceiptCurrentPageSelected}
+                          onChange={toggleSelectAllCurrentReceiptPage}
+                          className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                        />
+                      </th>
+                      <th className="py-3.5 px-2 w-12 text-center">STT</th>
                       <th className="py-3.5 px-4">Mã Phiếu</th>
                       <th className="py-3.5 px-4">Ngày Nhập</th>
                       <th className="py-3.5 px-4">Nhà Cung Cấp</th>
@@ -882,13 +1130,13 @@ export default function AdminInventoryPage() {
                       <th className="py-3.5 px-4 text-center">Tổng SL</th>
                       <th className="py-3.5 px-4 text-right">Tổng Tiền</th>
                       <th className="py-3.5 px-4">Người Nhập</th>
-                      <th className="py-3.5 px-4 text-center">Chi Tiết</th>
+                      <th className="py-3.5 px-4 text-center">Thao Tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredReceipts.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-12 text-center text-slate-400">
+                        <td colSpan={10} className="py-12 text-center text-slate-400">
                           Chưa có phiếu nhập hàng nào.
                         </td>
                       </tr>
@@ -896,8 +1144,16 @@ export default function AdminInventoryPage() {
                       paginatedReceipts.map((rcp, idx) => {
                         const stt = (receiptPage - 1) * receiptPageSize + idx + 1;
                         return (
-                        <tr key={rcp.id} className="hover:bg-slate-50/70 transition">
-                          <td className="py-3.5 px-3 text-center font-bold text-slate-400 font-mono text-xs">
+                        <tr key={rcp.id} className={`hover:bg-slate-50/70 transition ${selectedReceiptIds.has(rcp.id) ? 'bg-orange-50/40' : ''}`}>
+                          <td className="py-3.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              checked={selectedReceiptIds.has(rcp.id)}
+                              onChange={() => toggleSelectReceipt(rcp.id)}
+                              className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                            />
+                          </td>
+                          <td className="py-3.5 px-2 text-center font-bold text-slate-400 font-mono text-xs">
                             {stt}
                           </td>
                           <td className="py-3.5 px-4 font-mono font-bold text-orange-600">
@@ -925,12 +1181,21 @@ export default function AdminInventoryPage() {
                             {rcp.createdByName}
                           </td>
                           <td className="py-3.5 px-4 text-center">
-                            <button
-                              onClick={() => setSelectedReceipt(rcp)}
-                              className="px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-lg transition"
-                            >
-                              Xem phiếu
-                            </button>
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                onClick={() => setSelectedReceipt(rcp)}
+                                className="px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-lg transition"
+                              >
+                                Xem phiếu
+                              </button>
+                              <button
+                                onClick={() => setSingleReceiptToDelete(rcp)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                                title="Xóa phiếu nhập này"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                         );
@@ -986,7 +1251,15 @@ export default function AdminInventoryPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 font-semibold text-xs uppercase border-b border-slate-200">
                     <tr>
-                      <th className="py-3.5 px-3 w-12 text-center">STT</th>
+                      <th className="py-3.5 px-3 w-10 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isAllLogCurrentPageSelected}
+                          onChange={toggleSelectAllCurrentLogPage}
+                          className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                        />
+                      </th>
+                      <th className="py-3.5 px-2 w-12 text-center">STT</th>
                       <th className="py-3.5 px-4">Thời Gian</th>
                       <th className="py-3.5 px-4">Sản Phẩm</th>
                       <th className="py-3.5 px-4 text-center">Loại Biến Động</th>
@@ -999,7 +1272,7 @@ export default function AdminInventoryPage() {
                   <tbody className="divide-y divide-slate-100">
                     {filteredLogs.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                        <td colSpan={9} className="py-12 text-center text-slate-400">
                           Chưa có lịch sử biến động kho nào.
                         </td>
                       </tr>
@@ -1008,8 +1281,16 @@ export default function AdminInventoryPage() {
                         const stt = (logPage - 1) * logPageSize + idx + 1;
                         const isPlus = log.changeQty > 0;
                         return (
-                          <tr key={log.id} className="hover:bg-slate-50/70 transition">
-                            <td className="py-3.5 px-3 text-center font-bold text-slate-400 font-mono text-xs">
+                          <tr key={log.id} className={`hover:bg-slate-50/70 transition ${selectedLogIds.has(log.id) ? 'bg-orange-50/40' : ''}`}>
+                            <td className="py-3.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                checked={selectedLogIds.has(log.id)}
+                                onChange={() => toggleSelectLog(log.id)}
+                                className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                              />
+                            </td>
+                            <td className="py-3.5 px-2 text-center font-bold text-slate-400 font-mono text-xs">
                               {stt}
                             </td>
                             <td className="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">
@@ -1540,6 +1821,312 @@ export default function AdminInventoryPage() {
                 className="px-5 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
               >
                 Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Action Bar - Stock Products */}
+      {activeTab === 'stock' && selectedStockIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
+            <span className="text-xs sm:text-sm font-semibold">
+              Đã chọn <strong className="text-orange-400 font-bold">{selectedStockIds.size}</strong> sản phẩm
+            </span>
+          </div>
+
+          <div className="h-4 w-px bg-slate-700"></div>
+
+          {selectedStockIds.size < products.length && (
+            <button
+              onClick={selectAllFilteredStock}
+              className="text-xs text-slate-300 hover:text-white underline hidden sm:inline-block cursor-pointer"
+            >
+              Chọn tất cả ({products.length})
+            </button>
+          )}
+
+          <button
+            onClick={clearStockSelection}
+            className="text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
+          >
+            Bỏ chọn
+          </button>
+
+          <button
+            onClick={() => setBulkStockDeleteModalOpen(true)}
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Xóa ({selectedStockIds.size})</span>
+          </button>
+        </div>
+      )}
+
+      {/* Floating Action Bar - Receipts */}
+      {activeTab === 'receipts' && selectedReceiptIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
+            <span className="text-xs sm:text-sm font-semibold">
+              Đã chọn <strong className="text-orange-400 font-bold">{selectedReceiptIds.size}</strong> phiếu
+            </span>
+          </div>
+
+          <div className="h-4 w-px bg-slate-700"></div>
+
+          {selectedReceiptIds.size < filteredReceipts.length && (
+            <button
+              onClick={selectAllFilteredReceipts}
+              className="text-xs text-slate-300 hover:text-white underline hidden sm:inline-block cursor-pointer"
+            >
+              Chọn tất cả ({filteredReceipts.length})
+            </button>
+          )}
+
+          <button
+            onClick={clearReceiptSelection}
+            className="text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
+          >
+            Bỏ chọn
+          </button>
+
+          <button
+            onClick={() => setBulkReceiptDeleteModalOpen(true)}
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Xóa ({selectedReceiptIds.size})</span>
+          </button>
+        </div>
+      )}
+
+      {/* Floating Action Bar - Logs */}
+      {activeTab === 'logs' && selectedLogIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
+            <span className="text-xs sm:text-sm font-semibold">
+              Đã chọn <strong className="text-orange-400 font-bold">{selectedLogIds.size}</strong> lịch sử
+            </span>
+          </div>
+
+          <div className="h-4 w-px bg-slate-700"></div>
+
+          {selectedLogIds.size < filteredLogs.length && (
+            <button
+              onClick={selectAllFilteredLogs}
+              className="text-xs text-slate-300 hover:text-white underline hidden sm:inline-block cursor-pointer"
+            >
+              Chọn tất cả ({filteredLogs.length})
+            </button>
+          )}
+
+          <button
+            onClick={clearLogSelection}
+            className="text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
+          >
+            Bỏ chọn
+          </button>
+
+          <button
+            onClick={() => setBulkLogDeleteModalOpen(true)}
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Xóa ({selectedLogIds.size})</span>
+          </button>
+        </div>
+      )}
+
+      {/* Bulk Delete Modal - Stock */}
+      {bulkStockDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-black text-slate-900 text-center mb-2">
+              Xóa {selectedStockIds.size} sản phẩm đã chọn?
+            </h3>
+            <p className="text-xs text-slate-500 text-center mb-6 leading-relaxed">
+              Hành động này sẽ xóa hoàn toàn các sản phẩm này khỏi hệ thống bao gồm thông tin tồn kho và danh mục. Bạn có chắc chắn muốn xóa không?
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setBulkStockDeleteModalOpen(false)}
+                disabled={bulkStockDeleting}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkDeleteStock}
+                disabled={bulkStockDeleting}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition flex items-center justify-center gap-2"
+              >
+                {bulkStockDeleting ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Đang xóa...</span>
+                  </>
+                ) : (
+                  <span>Xác nhận xóa</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Single Delete Modal - Stock */}
+      {singleStockItemToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-black text-slate-900 text-center mb-2">
+              Xóa sản phẩm "{singleStockItemToDelete.name}"?
+            </h3>
+            <p className="text-xs text-slate-500 text-center mb-6 leading-relaxed">
+              Bạn có chắc chắn muốn xóa sản phẩm này khỏi kho hàng? Dữ liệu đã xóa sẽ không thể phục hồi.
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setSingleStockItemToDelete(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSingleDeleteStock(singleStockItemToDelete)}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition"
+              >
+                Xác nhận xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Delete Modal - Receipts */}
+      {bulkReceiptDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-black text-slate-900 text-center mb-2">
+              Xóa {selectedReceiptIds.size} phiếu nhập hàng?
+            </h3>
+            <p className="text-xs text-slate-500 text-center mb-6 leading-relaxed">
+              Hành động này sẽ xóa thông tin các phiếu nhập hàng đã chọn. Bạn có chắc chắn muốn xóa?
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setBulkReceiptDeleteModalOpen(false)}
+                disabled={bulkReceiptDeleting}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkDeleteReceipts}
+                disabled={bulkReceiptDeleting}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition flex items-center justify-center gap-2"
+              >
+                {bulkReceiptDeleting ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Đang xóa...</span>
+                  </>
+                ) : (
+                  <span>Xác nhận xóa</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Single Delete Modal - Receipt */}
+      {singleReceiptToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-black text-slate-900 text-center mb-2">
+              Xóa phiếu nhập "{singleReceiptToDelete.code}"?
+            </h3>
+            <p className="text-xs text-slate-500 text-center mb-6 leading-relaxed">
+              Bạn có chắc chắn muốn xóa phiếu nhập hàng của nhà cung cấp "{singleReceiptToDelete.supplier}" không?
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setSingleReceiptToDelete(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSingleDeleteReceipt(singleReceiptToDelete)}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition"
+              >
+                Xác nhận xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Delete Modal - Logs */}
+      {bulkLogDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-black text-slate-900 text-center mb-2">
+              Xóa {selectedLogIds.size} dòng lịch sử biến động kho?
+            </h3>
+            <p className="text-xs text-slate-500 text-center mb-6 leading-relaxed">
+              Bạn có chắc chắn muốn xóa các dòng lịch sử này không?
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setBulkLogDeleteModalOpen(false)}
+                disabled={bulkLogDeleting}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkDeleteLogs}
+                disabled={bulkLogDeleting}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition flex items-center justify-center gap-2"
+              >
+                {bulkLogDeleting ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Đang xóa...</span>
+                  </>
+                ) : (
+                  <span>Xác nhận xóa</span>
+                )}
               </button>
             </div>
           </div>

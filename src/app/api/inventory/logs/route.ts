@@ -29,3 +29,26 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: error.message || 'Lỗi lấy lịch sử kho' }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const user = await getCurrentUserFromReq(req);
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json({ error: 'Chỉ Admin mới có quyền xóa lịch sử biến động kho' }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const { id, ids } = body;
+    const targetIds: string[] = Array.isArray(ids) ? ids : (id ? [id] : []);
+
+    if (targetIds.length === 0) {
+      return NextResponse.json({ error: 'Không tìm thấy danh sách lịch sử cần xóa' }, { status: 400 });
+    }
+
+    const count = await db.deleteInventoryLogs(targetIds);
+    return NextResponse.json({ success: true, count, message: `Đã xóa thành công ${count} dòng lịch sử kho` });
+  } catch (error: any) {
+    console.error('Inventory logs DELETE error:', error);
+    return NextResponse.json({ error: error.message || 'Lỗi xóa lịch sử kho' }, { status: 500 });
+  }
+}
