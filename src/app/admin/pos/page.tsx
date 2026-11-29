@@ -256,7 +256,7 @@ export default function PosPage() {
         <div className={`space-y-3 lg:col-span-7 ${mobilePosTab === 'products' ? 'block' : 'hidden lg:block'}`}>
           {/* Search & Category Pills */}
           <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[160px] flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input

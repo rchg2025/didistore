@@ -617,8 +617,8 @@ export default function AdminInventoryPage() {
         {/* ========================================================================= */}
         {activeTab === 'stock' && (
           <div className="p-5 space-y-4">
-            {/* Search and Filters Bar on 1 Responsive Line */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
+            {/* Search and Filters Bar */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               {/* Smart Search Form */}
               <form onSubmit={handleSearchSubmit} className="relative min-w-[200px] sm:min-w-[260px] flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -932,8 +932,8 @@ export default function AdminInventoryPage() {
         {/* ========================================================================= */}
         {activeTab === 'logs' && (
           <div className="p-5 space-y-4">
-            {/* Filter Logs on 1 Responsive Line */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
+            {/* Filter Logs */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <div className="relative min-w-[200px] sm:min-w-[260px] flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input

@@ -216,7 +216,7 @@ export default function AdminStaffPage() {
 
       {/* Smart 1-Line Responsive Control & Filter Bar */}
       <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="relative min-w-[180px] sm:min-w-[240px] flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input

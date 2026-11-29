@@ -381,8 +381,8 @@ function OrdersContent() {
 
       {/* Smart 1-Line Responsive Control & Filter Bar */}
       <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-        {/* Row 1: Search + Smart Dropdowns on 1 responsive scrollable line */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
+        {/* Row 1: Search + Smart Dropdowns */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {/* Quick Search */}
           <div className="relative min-w-[180px] sm:min-w-[240px] flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
