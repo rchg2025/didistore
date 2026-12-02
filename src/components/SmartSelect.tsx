@@ -80,9 +80,9 @@ export default function SmartSelect({
   const updatePosition = useCallback(() => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const dropdownW = Math.max(rect.width, minWidth);
     const winW = typeof window !== 'undefined' ? window.innerWidth : 1000;
     const winH = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const dropdownW = Math.min(winW - 24, Math.max(rect.width, minWidth));
 
     const spaceBelow = winH - rect.bottom;
     const spaceAbove = rect.top;
@@ -274,13 +274,20 @@ export default function SmartSelect({
     </div>
   ) : null;
 
+  const isFullWidth = className.includes('w-full') || className.includes('flex-1');
+
   return (
-    <div ref={containerRef} className={`relative inline-block text-xs ${className}`}>
+    <div
+      ref={containerRef}
+      className={`relative min-w-0 max-w-full text-xs ${isFullWidth ? 'block' : 'inline-block'} ${className}`}
+    >
       {/* Trigger Button */}
       <button
         type="button"
         onClick={toggleOpen}
-        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition whitespace-nowrap active:scale-95 cursor-pointer ${
+        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition active:scale-95 cursor-pointer max-w-full min-w-0 ${
+          isFullWidth ? 'w-full justify-between' : 'whitespace-nowrap'
+        } ${
           isOpen
             ? 'border-orange-500 bg-orange-50 text-orange-950 ring-2 ring-orange-500/20'
             : isCustomSelected
@@ -288,25 +295,27 @@ export default function SmartSelect({
             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300'
         }`}
       >
-        {icon && <span className="text-slate-400 shrink-0">{icon}</span>}
-        {label && <span className="text-slate-400 font-medium">{label}:</span>}
+        <span className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
+          {icon && <span className="text-slate-400 shrink-0">{icon}</span>}
+          {label && <span className="text-slate-400 font-medium shrink-0">{label}:</span>}
 
-        {selectedOption ? (
-          <span className="flex items-center gap-1 max-w-[150px] sm:max-w-[180px] truncate">
-            {selectedOption.icon && (
-              <span className="shrink-0">
-                {typeof selectedOption.icon === 'string' ? (
-                  <span>{selectedOption.icon}</span>
-                ) : (
-                  selectedOption.icon
-                )}
-              </span>
-            )}
-            <span className="font-bold text-slate-900 truncate">{selectedOption.label}</span>
-          </span>
-        ) : (
-          <span className="text-slate-400 font-normal">{placeholder}</span>
-        )}
+          {selectedOption ? (
+            <span className="flex items-center gap-1 min-w-0 flex-1 truncate">
+              {selectedOption.icon && (
+                <span className="shrink-0">
+                  {typeof selectedOption.icon === 'string' ? (
+                    <span>{selectedOption.icon}</span>
+                  ) : (
+                    selectedOption.icon
+                  )}
+                </span>
+              )}
+              <span className="font-bold text-slate-900 truncate">{selectedOption.label}</span>
+            </span>
+          ) : (
+            <span className="text-slate-400 font-normal truncate">{placeholder}</span>
+          )}
+        </span>
 
         <ChevronDown
           className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${

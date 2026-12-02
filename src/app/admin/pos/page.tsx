@@ -197,22 +197,22 @@ export default function PosPage() {
   return (
     <div className="space-y-4 w-full">
       {/* Title */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex flex-wrap items-center gap-2">
             <span>Bán Hàng Tại Quầy (POS)</span>
             <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
               Dành Cho Nhân Viên & Quản Lý
             </span>
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 mt-0.5">
             Tạo đơn nhanh cho khách mua trực tiếp, tự động trừ tồn kho và in hóa đơn
           </p>
         </div>
 
         <button
           onClick={resetPos}
-          className="px-3 py-2 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition flex items-center gap-1.5"
+          className="self-start sm:self-auto px-3 py-2 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition flex items-center gap-1.5 shrink-0"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Làm Mới / Tạo Đơn Mới</span>
@@ -433,7 +433,7 @@ export default function PosPage() {
                     </button>
                   </div>
 
-                  <span className="font-black text-slate-900 w-18 text-right">
+                  <span className="font-black text-slate-900 min-w-[72px] shrink-0 text-right">
                     {formatPrice(item.subtotal)}
                   </span>
                 </div>
@@ -443,7 +443,7 @@ export default function PosPage() {
 
           {/* Customer info & payment options */}
           <div className="pt-3 border-t border-slate-100 space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="font-semibold text-slate-600 block mb-0.5">Tên khách hàng</label>
                 <input

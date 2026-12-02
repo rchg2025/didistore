@@ -170,83 +170,85 @@ export default function AdminCategoriesPage() {
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="bg-slate-900 text-white px-4 py-3.5 sm:p-5 flex items-center justify-between shrink-0">
               <h3 className="font-bold text-sm">
                 {editingCat ? 'Sửa Danh Mục' : 'Thêm Danh Mục Mới'}
               </h3>
-              <button onClick={() => setModalOpen(false)}>✕</button>
+              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-slate-400 hover:text-white">✕</button>
             </div>
 
-            <form onSubmit={handleSave} className="p-5 space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Tên danh mục *</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (!editingCat) {
-                      setSlug(
-                        e.target.value
-                          .toLowerCase()
-                          .normalize('NFD')
-                          .replace(/[\u0300-\u036f]/g, '')
-                          .replace(/[^a-z0-9]+/g, '-')
-                      );
-                    }
-                  }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
+            <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
+              <div className="p-4 sm:p-5 space-y-3 text-xs overflow-y-auto flex-1">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Slug URL *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Tên danh mục *</label>
                   <input
                     type="text"
                     required
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (!editingCat) {
+                        setSlug(
+                          e.target.value
+                            .toLowerCase()
+                            .normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .replace(/[^a-z0-9]+/g, '-')
+                        );
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="min-w-0">
+                    <label className="block font-bold text-slate-700 mb-1">Slug URL *</label>
+                    <input
+                      type="text"
+                      required
+                      value={slug}
+                      onChange={(e) => setSlug(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="block font-bold text-slate-700 mb-1">Icon Emoji</label>
+                    <input
+                      type="text"
+                      value={icon}
+                      onChange={(e) => setIcon(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Icon Emoji</label>
-                  <input
-                    type="text"
-                    value={icon}
-                    onChange={(e) => setIcon(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg"
+                  <label className="block font-bold text-slate-700 mb-1">Mô tả ngắn</label>
+                  <textarea
+                    rows={2}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl resize-none"
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <DriveImageUploader
+                    currentImageUrl={image}
+                    onImageUploaded={(url) => setImage(url)}
+                    label="Ảnh bìa danh mục (Google Drive YYYY/MM)"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Mô tả ngắn</label>
-                <textarea
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl resize-none"
-                />
-              </div>
-
-              <div>
-                <DriveImageUploader
-                  currentImageUrl={image}
-                  onImageUploaded={(url) => setImage(url)}
-                  label="Ảnh bìa danh mục (Google Drive YYYY/MM)"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="px-4 py-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0 text-xs">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 rounded-xl"
+                  className="px-4 py-2 bg-white border border-slate-200 rounded-xl font-semibold text-slate-700"
                 >
                   Hủy
                 </button>

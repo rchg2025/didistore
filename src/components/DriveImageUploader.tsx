@@ -75,28 +75,27 @@ export default function DriveImageUploader({
   };
 
   return (
-    <div className="space-y-2 text-xs">
-      <div className="flex items-center justify-between">
-        <label className="font-bold text-slate-700 flex items-center gap-1.5">
-          <HardDrive className="w-3.5 h-3.5 text-blue-600" />
-          <span>{label}</span>
+    <div className="space-y-2 text-xs min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <label className="font-bold text-slate-700 flex items-start sm:items-center gap-1.5 min-w-0">
+          <HardDrive className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+          <span className="leading-snug">{label}</span>
         </label>
-        <div className="flex items-center gap-1 text-[11px]">
+        <div className="inline-flex items-center gap-1 text-[11px] shrink-0 self-start sm:self-auto bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/80 whitespace-nowrap">
           <button
             type="button"
             onClick={() => setMode('upload')}
-            className={`px-2 py-0.5 rounded transition ${
-              mode === 'upload' ? 'bg-blue-100 text-blue-800 font-bold' : 'text-slate-500 hover:text-slate-800'
+            className={`px-2.5 py-1 rounded-md transition whitespace-nowrap ${
+              mode === 'upload' ? 'bg-blue-600 text-white font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Tải tệp lên Drive
           </button>
-          <span>|</span>
           <button
             type="button"
             onClick={() => setMode('url')}
-            className={`px-2 py-0.5 rounded transition ${
-              mode === 'url' ? 'bg-blue-100 text-blue-800 font-bold' : 'text-slate-500 hover:text-slate-800'
+            className={`px-2.5 py-1 rounded-md transition whitespace-nowrap ${
+              mode === 'url' ? 'bg-blue-600 text-white font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Dán link ảnh

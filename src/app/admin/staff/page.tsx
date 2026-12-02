@@ -563,16 +563,17 @@ export default function AdminStaffPage() {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <h3 className="font-bold text-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="bg-slate-900 text-white px-4 py-3.5 sm:p-5 flex items-center justify-between shrink-0">
+              <h3 className="font-bold text-sm truncate pr-2">
                 {editingUser ? `Chỉnh Sửa Nhân Viên (${editingUser.username})` : 'Tạo Nhân Viên Mới'}
               </h3>
-              <button onClick={() => setModalOpen(false)}>✕</button>
+              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-slate-400 hover:text-white shrink-0">✕</button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-3 text-xs">
+            <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
+              <div className="p-4 sm:p-6 space-y-3 text-xs overflow-y-auto flex-1">
               {errorMsg && (
                 <div className="p-2.5 rounded-xl bg-rose-50 text-rose-700 font-medium">
                   {errorMsg}
@@ -673,12 +674,13 @@ export default function AdminStaffPage() {
                   Tài khoản đang hoạt động
                 </label>
               </div>
+              </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="px-4 py-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0 text-xs">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 rounded-xl"
+                  className="px-4 py-2 bg-white border border-slate-200 text-slate-700 font-semibold rounded-xl"
                 >
                   Hủy
                 </button>
@@ -697,7 +699,7 @@ export default function AdminStaffPage() {
 
       {/* Floating Bulk Action Bar for Staff */}
       {isAdmin && selectedStaffIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 sm:px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
+        <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] sm:w-auto max-w-lg bg-slate-900 text-white px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-2xl shadow-2xl flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
           <span className="font-bold flex items-center gap-2">
             <span className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center text-[10px]">
               {selectedStaffIds.size}

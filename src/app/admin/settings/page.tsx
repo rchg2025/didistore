@@ -652,16 +652,16 @@ export default function AdminSettingsPage() {
                       <Sparkles className="w-8 h-8 text-white" />
                     )}
                   </div>
-                  <div className="flex-1 w-full space-y-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex-1 w-full min-w-0 space-y-2">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                       <input
                         type="text"
                         value={logoUrl}
                         onChange={(e) => setLogoUrl(e.target.value)}
                         placeholder="/logo.svg hoặc URL hình ảnh"
-                        className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                        className="flex-1 min-w-0 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                       />
-                      <label className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold text-xs cursor-pointer transition shrink-0 flex items-center gap-1.5">
+                      <label className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold text-xs cursor-pointer transition shrink-0 flex items-center justify-center gap-1.5">
                         {uploadingLogo ? 'Đang tải...' : 'Tải ảnh lên'}
                         <input
                           type="file"
@@ -1165,7 +1165,7 @@ export default function AdminSettingsPage() {
             {/* Current Data Record Counts */}
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Thống kê bản ghi hiện có</span>
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
                 <div className="bg-white p-2.5 rounded-xl border border-slate-200">
                   <p className="text-lg font-black text-orange-600">{dbInfo?.stats?.products ?? '...'}</p>
                   <p className="text-[10px] font-bold text-slate-500 uppercase">Sản phẩm</p>

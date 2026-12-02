@@ -415,7 +415,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Content View */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 w-full max-w-full">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-24 sm:pb-6 w-full max-w-full overflow-x-hidden">
           {children}
         </main>
       </div>

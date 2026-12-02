@@ -851,41 +851,41 @@ function OrdersContent() {
 
       {/* Detail & Action Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
             {/* Modal Header */}
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <div>
-                <h3 className="font-black text-base flex items-center gap-2">
+            <div className="bg-slate-900 text-white px-4 py-3.5 sm:p-5 flex items-center justify-between shrink-0">
+              <div className="min-w-0 pr-2">
+                <h3 className="font-black text-sm sm:text-base flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span>Chi Tiết Đơn Hàng</span>
                   <span className="text-orange-400 font-mono">#{selectedOrder.code}</span>
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                   Kênh: {selectedOrder.channel === 'pos' ? 'Bán tại quầy' : 'Khách đặt online'} • {new Date(selectedOrder.createdAt).toLocaleString('vi-VN')}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedOrder(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white shrink-0"
               >
                 ✕
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-5 text-xs flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 text-xs flex-1">
               {/* Customer info */}
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                <div className="space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                <div className="space-y-1 min-w-0">
                   <span className="text-slate-400 block font-semibold">Khách hàng:</span>
-                  <p className="font-bold text-slate-900">{selectedOrder.customerName}</p>
+                  <p className="font-bold text-slate-900 break-words">{selectedOrder.customerName}</p>
                   <p className="font-mono text-slate-600">{selectedOrder.customerPhone}</p>
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <span className="text-slate-400 block font-semibold">Địa chỉ giao:</span>
-                  <p className="text-slate-800">{selectedOrder.customerAddress || 'Tại quầy'}</p>
+                  <p className="text-slate-800 break-words">{selectedOrder.customerAddress || 'Tại quầy'}</p>
                   {selectedOrder.notes && (
-                    <p className="text-amber-700 italic">Ghi chú: {selectedOrder.notes}</p>
+                    <p className="text-amber-700 italic break-words">Ghi chú: {selectedOrder.notes}</p>
                   )}
                 </div>
               </div>
@@ -917,7 +917,7 @@ function OrdersContent() {
               </div>
 
               {/* Payment toggle */}
-              <div className="flex items-center justify-between p-3 bg-orange-50 rounded-xl border border-orange-200">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 bg-orange-50 rounded-xl border border-orange-200">
                 <div>
                   <span className="font-bold text-slate-800 block">Trạng thái thanh toán:</span>
                   <span className="text-slate-500">
@@ -932,7 +932,7 @@ function OrdersContent() {
                       selectedOrder.paymentStatus === 'paid' ? 'unpaid' : 'paid'
                     )
                   }
-                  className={`px-3 py-1.5 rounded-xl font-black text-xs transition ${
+                  className={`px-3 py-2 sm:py-1.5 rounded-xl font-black text-xs transition text-center shrink-0 ${
                     selectedOrder.paymentStatus === 'paid'
                       ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                       : 'bg-amber-500 text-white hover:bg-amber-600'
@@ -989,7 +989,7 @@ function OrdersContent() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+            <div className="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
               <div>
                 {isAdmin && (
                   <button
@@ -997,27 +997,27 @@ function OrdersContent() {
                     onClick={() => {
                       setOrderToDelete(selectedOrder);
                     }}
-                    className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl flex items-center gap-1.5 transition active:scale-95"
+                    className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl flex items-center gap-1.5 transition active:scale-95"
                   >
-                    <Trash2 className="w-4 h-4 text-rose-600" />
-                    <span>Xóa Đơn Hàng</span>
+                    <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-600" />
+                    <span>Xóa Đơn</span>
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 ml-auto">
                 <button
                   type="button"
                   onClick={() => setOrderToPrint(selectedOrder)}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition"
+                  className="px-3.5 sm:px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition"
                 >
-                  <Printer className="w-4 h-4" />
+                  <Printer className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   <span>In Hóa Đơn</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedOrder(null)}
-                  className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
+                  className="px-3.5 sm:px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
                 >
                   Đóng
                 </button>
@@ -1069,7 +1069,7 @@ function OrdersContent() {
 
       {/* Floating Bulk Action Bar for Orders */}
       {isAdmin && selectedOrderIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 sm:px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
+        <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] sm:w-auto max-w-lg bg-slate-900 text-white px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-2xl shadow-2xl flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
           <span className="font-bold flex items-center gap-2">
             <span className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center text-[10px]">
               {selectedOrderIds.size}

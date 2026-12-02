@@ -96,22 +96,22 @@ export default function Navbar() {
         <span>{settings.storeName || 'DiDi Store'}: {settings.slogan || 'Đặt Hàng Trực Tiếp Tại Quầy & Tại Chỗ • Không Cần Tạo Tài Khoản'}</span>
       </div>
 
-      <div className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-        <div className="flex items-center justify-between h-16 sm:h-18 gap-4">
+      <div className="w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12">
+        <div className="flex items-center justify-between h-16 sm:h-18 gap-2 sm:gap-4">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
               {settings.logoUrl ? (
                 <img src={settings.logoUrl} alt={settings.storeName} className="w-full h-full object-contain p-1" />
               ) : (
-                <Sparkles className="w-6 h-6" />
+                <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
               )}
             </div>
-            <div>
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors">
+            <div className="min-w-0">
+              <span className="block text-base sm:text-2xl font-black tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors truncate">
                 {settings.storeName || 'DiDi Store'}
               </span>
-              <p className="text-[10px] text-slate-500 font-medium hidden sm:block">
+              <p className="text-[10px] text-slate-500 font-medium hidden sm:block truncate">
                 {settings.slogan || 'Tượng • Đất Nặn • Nước Uống • Nước Hoa • Đồ Ăn Vặt'}
               </p>
             </div>
@@ -157,7 +157,7 @@ export default function Navbar() {
           </nav>
 
           {/* Actions: Track order, Cart, Admin Login */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Track order */}
             <Link
               href="/order-tracking"
@@ -170,7 +170,7 @@ export default function Navbar() {
             {/* Cart Button */}
             <Link
               href="/cart"
-              className="relative flex items-center gap-2 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-orange-500/25 transition active:scale-95"
+              className="relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-orange-500/25 transition active:scale-95 whitespace-nowrap"
             >
               <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
               <span>Giỏ hàng</span>
@@ -196,7 +196,7 @@ export default function Navbar() {
                       currentUser.fullName.charAt(0)
                     )}
                   </div>
-                  <div className="flex flex-col text-left leading-tight hidden sm:flex">
+                  <div className="hidden sm:flex flex-col text-left leading-tight">
                     <span className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition truncate max-w-[120px]">
                       {currentUser.fullName}
                     </span>

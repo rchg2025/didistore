@@ -31,18 +31,18 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col md:flex-row">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row max-h-[92vh]">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/80 hover:bg-slate-100 text-slate-500 hover:text-slate-800 shadow-md backdrop-blur-sm transition"
+          className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/90 hover:bg-slate-100 text-slate-500 hover:text-slate-800 shadow-md backdrop-blur-sm transition"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Product Image */}
-        <div className="relative md:w-1/2 aspect-square md:aspect-auto bg-slate-100">
+        <div className="relative md:w-1/2 aspect-[4/3] sm:aspect-square md:aspect-auto shrink-0 bg-slate-100">
           <Image
             src={product.image}
             alt={product.name}
@@ -58,7 +58,7 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
         </div>
 
         {/* Product Details */}
-        <div className="p-6 md:w-1/2 flex flex-col justify-between space-y-4">
+        <div className="p-4 sm:p-6 md:w-1/2 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
               <span className="capitalize">Đơn vị tính: {product.unit}</span>

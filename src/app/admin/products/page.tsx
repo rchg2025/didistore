@@ -740,13 +740,14 @@ export default function AdminProductsPage() {
 
       {/* Add / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="relative w-full max-w-xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="bg-slate-900 text-white px-4 py-3.5 sm:p-5 flex items-center justify-between shrink-0">
               <h3 className="font-black text-base">
                 {editingProduct ? 'Chỉnh Sửa Sản Phẩm' : 'Thêm Sản Phẩm Mới'}
               </h3>
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
@@ -754,130 +755,132 @@ export default function AdminProductsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduct} className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Tên sản phẩm *</label>
-                <input
-                  type="text"
-                  required
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  placeholder="VD: Tượng Gấu Bearbrick Mini..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSaveProduct} className="flex flex-col flex-1 min-h-0">
+              <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs flex-1">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Danh mục *</label>
-                  <SmartSelect
-                    value={formCatId}
-                    onChange={setFormCatId}
-                    options={categories.map((c) => ({
-                      value: c.id,
-                      label: c.name,
-                      icon: c.icon,
-                    }))}
-                    placeholder="Chọn danh mục"
-                    searchPlaceholder="Tìm danh mục..."
-                    className="w-full"
-                    dropdownClassName="w-full min-w-[260px]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Đơn vị tính *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Tên sản phẩm *</label>
                   <input
                     type="text"
                     required
-                    value={formUnit}
-                    onChange={(e) => setFormUnit(e.target.value)}
-                    placeholder="cái, bộ, ly, chai, hũ..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder="VD: Tượng Gấu Bearbrick Mini..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Giá bán (VND) *</label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    step="1000"
-                    value={formPrice}
-                    onChange={(e) => setFormPrice(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-orange-600"
-                  />
-                </div>
-                {canViewCostPrice && (
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Giá vốn (VND)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1000"
-                      value={formCostPrice}
-                      onChange={(e) => setFormCostPrice(Number(e.target.value))}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-700"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="min-w-0">
+                    <label className="block font-bold text-slate-700 mb-1">Danh mục *</label>
+                    <SmartSelect
+                      value={formCatId}
+                      onChange={setFormCatId}
+                      options={categories.map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                        icon: c.icon,
+                      }))}
+                      placeholder="Chọn danh mục"
+                      searchPlaceholder="Tìm danh mục..."
+                      className="w-full"
+                      dropdownClassName="w-full min-w-[260px]"
                     />
                   </div>
-                )}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Số lượng tồn kho *</label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    value={formStock}
-                    onChange={(e) => setFormStock(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                  <div className="min-w-0">
+                    <label className="block font-bold text-slate-700 mb-1">Đơn vị tính *</label>
+                    <input
+                      type="text"
+                      required
+                      value={formUnit}
+                      onChange={(e) => setFormUnit(e.target.value)}
+                      placeholder="cái, bộ, ly, chai, hũ..."
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <div className={`grid grid-cols-1 ${canViewCostPrice ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+                  <div className="min-w-0">
+                    <label className="block font-bold text-slate-700 mb-1">Giá bán (VND) *</label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="1000"
+                      value={formPrice}
+                      onChange={(e) => setFormPrice(Number(e.target.value))}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-orange-600"
+                    />
+                  </div>
+                  {canViewCostPrice && (
+                    <div className="min-w-0">
+                      <label className="block font-bold text-slate-700 mb-1">Giá vốn (VND)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1000"
+                        value={formCostPrice}
+                        onChange={(e) => setFormCostPrice(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-700"
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <label className="block font-bold text-slate-700 mb-1">Số lượng tồn kho *</label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      value={formStock}
+                      onChange={(e) => setFormStock(Number(e.target.value))}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  <DriveImageUploader
+                    currentImageUrl={formImage}
+                    onImageUploaded={(url) => setFormImage(url)}
+                    label="Hình ảnh sản phẩm (Tự động tải lên Google Drive YYYY/MM)"
                   />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Mô tả sản phẩm</label>
+                  <textarea
+                    rows={3}
+                    value={formDesc}
+                    onChange={(e) => setFormDesc(e.target.value)}
+                    placeholder="Mô tả chi tiết về sản phẩm..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl resize-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={formFeatured}
+                      onChange={(e) => setFormFeatured(e.target.checked)}
+                      className="rounded text-orange-500 focus:ring-orange-400"
+                    />
+                    <span>Sản phẩm nổi bật</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={formAvailable}
+                      onChange={(e) => setFormAvailable(e.target.checked)}
+                      className="rounded text-orange-500 focus:ring-orange-400"
+                    />
+                    <span>Đang mở bán</span>
+                  </label>
                 </div>
               </div>
 
-              <div>
-                <DriveImageUploader
-                  currentImageUrl={formImage}
-                  onImageUploaded={(url) => setFormImage(url)}
-                  label="Hình ảnh sản phẩm (Tự động tải lên Google Drive YYYY/MM)"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Mô tả sản phẩm</label>
-                <textarea
-                  rows={3}
-                  value={formDesc}
-                  onChange={(e) => setFormDesc(e.target.value)}
-                  placeholder="Mô tả chi tiết về sản phẩm..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl resize-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-6 pt-2">
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={formFeatured}
-                    onChange={(e) => setFormFeatured(e.target.checked)}
-                    className="rounded text-orange-500 focus:ring-orange-400"
-                  />
-                  <span>Sản phẩm nổi bật</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={formAvailable}
-                    onChange={(e) => setFormAvailable(e.target.checked)}
-                    className="rounded text-orange-500 focus:ring-orange-400"
-                  />
-                  <span>Đang mở bán</span>
-                </label>
-              </div>
-
-              <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 -mx-6 -mb-6 mt-4">
+              <div className="px-4 py-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0 text-xs">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
@@ -900,7 +903,7 @@ export default function AdminProductsPage() {
 
       {/* Floating Bulk Action Bar */}
       {canManageProducts && selectedIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 sm:px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
+        <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] sm:w-auto max-w-lg bg-slate-900 text-white px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-2xl shadow-2xl flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 border border-slate-700 animate-in slide-in-from-bottom-5 duration-200 text-xs">
           <span className="font-bold flex items-center gap-2">
             <span className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center text-[10px]">
               {selectedIds.size}

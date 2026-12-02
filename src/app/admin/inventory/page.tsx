@@ -1435,29 +1435,31 @@ export default function AdminInventoryPage() {
       {/* MODAL: TẠO PHIẾU NHẬP HÀNG                                                */}
       {/* ========================================================================= */}
       {isReceiptModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 my-8">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="flex items-center justify-between px-4 py-3.5 sm:p-6 sm:pb-4 border-b border-slate-100 shrink-0 gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-lg">Tạo Phiếu Nhập Hàng Mới</h3>
-                  <p className="text-xs text-slate-500">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 text-base sm:text-lg truncate">Tạo Phiếu Nhập Hàng Mới</h3>
+                  <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2">
                     Nhập hàng từ nhà cung cấp, hệ thống tự động cộng dồn tồn kho và cập nhật giá vốn.
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsReceiptModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReceipt} className="mt-5 space-y-4">
+            <form onSubmit={handleSubmitReceipt} className="flex flex-col flex-1 min-h-0">
+              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               {/* Supplier Info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -1489,15 +1491,15 @@ export default function AdminInventoryPage() {
               </div>
 
               {/* Add Product Selector */}
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-xs font-bold text-slate-700 uppercase">
                     Chọn sản phẩm thêm vào phiếu nhập
                   </span>
                   <span className="text-xs text-slate-500">{receiptItems.length} sản phẩm được chọn</span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <SmartSelect
                     value={selectedProdForReceipt}
                     onChange={setSelectedProdForReceipt}
@@ -1511,13 +1513,13 @@ export default function AdminInventoryPage() {
                     ]}
                     placeholder="Tìm và chọn sản phẩm..."
                     searchPlaceholder="Gõ tên hoặc mã sản phẩm..."
-                    className="flex-1"
-                    dropdownClassName="w-full min-w-[300px]"
+                    className="flex-1 w-full min-w-0"
+                    dropdownClassName="w-full min-w-[280px]"
                   />
                   <button
                     type="button"
                     onClick={handleAddProductToReceipt}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0 active:scale-95"
+                    className="px-4 py-2.5 sm:py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0 active:scale-95"
                   >
                     Thêm Vào Phiếu
                   </button>
@@ -1525,8 +1527,8 @@ export default function AdminInventoryPage() {
 
                 {/* Items List in Receipt */}
                 {receiptItems.length > 0 && (
-                  <div className="mt-3 border border-slate-200 rounded-xl bg-white overflow-hidden max-h-60 overflow-y-auto">
-                    <table className="w-full text-left text-xs">
+                  <div className="mt-3 border border-slate-200 rounded-xl bg-white overflow-x-auto max-h-60 overflow-y-auto">
+                    <table className="w-full text-left text-xs min-w-[500px]">
                       <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200">
                         <tr>
                           <th className="py-2.5 px-3">Sản Phẩm</th>
@@ -1592,30 +1594,31 @@ export default function AdminInventoryPage() {
                   className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
                 />
               </div>
+              </div>
 
               {/* Receipt Summary Footer */}
-              <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 flex items-center justify-between">
+              <div className="bg-orange-50 border-t border-orange-200 p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <div>
                   <div className="text-xs text-orange-800">
                     Tổng số lượng nhập: <span className="font-bold">{receiptTotalQty} món</span>
                   </div>
-                  <div className="text-lg font-black text-orange-950 mt-0.5">
+                  <div className="text-base sm:text-lg font-black text-orange-950 mt-0.5">
                     Tổng tiền: {receiptTotalAmount.toLocaleString('vi-VN')} đ
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setIsReceiptModalOpen(false)}
-                    className="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-white rounded-xl transition"
+                    className="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={receiptSubmitting || receiptItems.length === 0}
-                    className="px-5 py-2.5 text-sm font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 rounded-xl shadow-md transition"
+                    className="px-5 py-2 text-sm font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 rounded-xl shadow-md transition"
                   >
                     {receiptSubmitting ? 'Đang lưu...' : 'Xác Nhận Nhập Kho'}
                   </button>
@@ -1630,8 +1633,8 @@ export default function AdminInventoryPage() {
       {/* MODAL: ĐIỀU CHỈNH TỒN KHO / KIỂM KÊ                                        */}
       {/* ========================================================================= */}
       {isAdjustModalOpen && adjustTargetProduct && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-blue-600" />
@@ -1741,12 +1744,12 @@ export default function AdminInventoryPage() {
       {/* MODAL: XEM CHI TIẾT PHIẾU NHẬP                                            */}
       {/* ========================================================================= */}
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="flex items-center justify-between px-4 py-3.5 sm:p-6 sm:pb-4 border-b border-slate-100 shrink-0">
               <div>
                 <span className="text-xs font-bold text-orange-600 font-mono uppercase">{selectedReceipt.code}</span>
-                <h3 className="font-bold text-slate-900 text-lg">Chi Tiết Phiếu Nhập Hàng</h3>
+                <h3 className="font-bold text-slate-900 text-base sm:text-lg">Chi Tiết Phiếu Nhập Hàng</h3>
               </div>
               <button
                 onClick={() => setSelectedReceipt(null)}
@@ -1756,11 +1759,11 @@ export default function AdminInventoryPage() {
               </button>
             </div>
 
-            <div className="py-4 space-y-3">
-              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="p-4 sm:p-6 space-y-3 overflow-y-auto flex-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 <div>
                   <span className="text-slate-400">Nhà cung cấp:</span>
-                  <div className="font-bold text-slate-900 text-sm">{selectedReceipt.supplier}</div>
+                  <div className="font-bold text-slate-900 text-sm break-words">{selectedReceipt.supplier}</div>
                   {selectedReceipt.supplierPhone && (
                     <div className="text-slate-500">{selectedReceipt.supplierPhone}</div>
                   )}
@@ -1775,8 +1778,8 @@ export default function AdminInventoryPage() {
               </div>
 
               {/* Items List */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <table className="w-full text-left text-xs">
+              <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left text-xs min-w-[440px]">
                   <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200">
                     <tr>
                       <th className="py-2.5 px-3">Tên Món</th>
@@ -1815,10 +1818,10 @@ export default function AdminInventoryPage() {
               )}
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
               <button
                 onClick={() => setSelectedReceipt(null)}
-                className="px-5 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
+                className="px-5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl"
               >
                 Đóng
               </button>
@@ -1829,7 +1832,7 @@ export default function AdminInventoryPage() {
 
       {/* Floating Action Bar - Stock Products */}
       {activeTab === 'stock' && selectedStockIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] sm:w-auto max-w-lg bg-slate-900/95 backdrop-blur-md text-white px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
             <span className="text-xs sm:text-sm font-semibold">
@@ -1867,7 +1870,7 @@ export default function AdminInventoryPage() {
 
       {/* Floating Action Bar - Receipts */}
       {activeTab === 'receipts' && selectedReceiptIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] sm:w-auto max-w-lg bg-slate-900/95 backdrop-blur-md text-white px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
             <span className="text-xs sm:text-sm font-semibold">
@@ -1905,7 +1908,7 @@ export default function AdminInventoryPage() {
 
       {/* Floating Action Bar - Logs */}
       {activeTab === 'logs' && selectedLogIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] sm:w-auto max-w-lg bg-slate-900/95 backdrop-blur-md text-white px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
             <span className="text-xs sm:text-sm font-semibold">
